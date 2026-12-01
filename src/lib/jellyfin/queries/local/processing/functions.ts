@@ -613,6 +613,12 @@ export function reset() {
   deviceCache.flush();
   clientCache.flush();
   combinedDeviceClientCache.flush();
+  playbackCache.flush();
+  dayOfMonthCache.flush();
+  monthOfYearCache.flush();
+  dayOfWeekCache.flush();
+  hourOfDayCache.flush();
+  dayOfYearCache.flush();
   favorites.v = 0;
   generalCounter.v = new PlaybackCounter(normalCountersInit);
   skipped.v = 0;
