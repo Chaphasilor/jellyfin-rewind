@@ -320,11 +320,13 @@ export async function installPlaybackReportingPlugin() {
 export async function enablePlaybackReportingPlugin(
   setup: PlaybackReportingSetupCheckResult["setup"],
 ) {
-  // TODO change these fallback values to the ones for Jellyfin 10.11
+  if (!setup?.id || !setup?.version) {
+    throw new Error(
+      `Couldn't enable Playback Reporting plugin! Plugin id or version unknown.`,
+    );
+  }
   const response = await fetch(
-    `${jellyfin.baseurl}/Plugins/${
-      setup?.id ?? `5c53438191a343cb907a35aa02eb9d2c`
-    }/${setup?.version ?? 16}/Enable`,
+    `${jellyfin.baseurl}/Plugins/${setup.id}/${setup.version}/Enable`,
     {
       method: `POST`,
       headers: {
