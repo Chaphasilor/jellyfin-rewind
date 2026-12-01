@@ -139,7 +139,7 @@ export async function loadAudio(
   const params = {
     "UserId": jellyfin.userId,
     "DeviceId": jellyfin.deviceProfile.deviceId,
-    "api_key": jellyfin.token,
+    "ApiKey": jellyfin.token,
     "Container":
       `opus,webm|opus,mp3,aac,m4a|aac,m4b|aac,flac,webma,webm|webma,wav,ogg`, // limit to mp3 for best support
     "TranscodingContainer": `ts`,
