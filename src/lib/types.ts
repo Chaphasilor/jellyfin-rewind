@@ -383,8 +383,9 @@ export type PlaybackReportingSetupCheckResult = {
     installed: boolean;
     restartRequired: boolean;
     disabled: boolean;
+    unsupported?: boolean;
     id?: string;
-    version?: number;
+    version?: string;
     settings?: {
       raw: any;
       retentionInterval: number;
