@@ -9,8 +9,13 @@
     processingProgress,
     processingResult,
     rewindReport,
+    year,
   } from "$lib/globals";
-  import processing from "$lib/jellyfin/queries/local/processing";
+  import processing, {
+    noPlaybackReportingDataForPastYear,
+  } from "$lib/jellyfin/queries/local/processing";
+  import { defaultYear } from "$lib/utility/year";
+  import UnavailableReasonPlaybackReporting from "$lib/components/UnavailableReasonPlaybackReporting.svelte";
   import { processingResultToRewindReport } from "$lib/utility/convert";
   import JellyfinRewindLogo from "$lib/components/JellyfinRewindLogo.svelte";
   import jellyfin from "$lib/jellyfin";
@@ -90,7 +95,21 @@
     {/if}
   </div>
 
-  {#if error}
+  {#if error === noPlaybackReportingDataForPastYear}
+    <div class="flex flex-col gap-4 w-5/6 mx-auto text-left text-gray-300">
+      <p class="text-lg font-semibold text-gray-100">
+        No listening data found for {year}
+      </p>
+      <p>
+        Rewinds for past years can only be made from Playback Reporting data,
+        since Jellyfin itself only remembers when you last played something.
+      </p>
+      <UnavailableReasonPlaybackReporting
+        closeModal={() =>
+          location.assign(`/welcome?year=${defaultYear(new Date())}`)}
+      />
+    </div>
+  {:else if error}
     <div class="warning mb-4">
       <div
         class="flex flex-col items-start gap-1 text-base font-medium leading-6 text-red-100 w-5/6 mx-auto"

@@ -1,7 +1,7 @@
 import { writable } from "svelte/store";
 import { browser } from "$app/environment";
 import { formatDateToSql } from "./utility/format.ts";
-import { pickYear } from "./utility/year.ts";
+import { defaultYear, pickYear } from "./utility/year.ts";
 import type {
   FullRewindReport,
   LightRewindReport,
@@ -26,6 +26,7 @@ try {
 } catch {
   // storage blocked by the browser
 }
+export const isPastYear = year < defaultYear(new Date());
 export const start = new Date(year, 0, 1);
 export const end = new Date(year + 1, 0, 1);
 export const startSql = formatDateToSql(start);

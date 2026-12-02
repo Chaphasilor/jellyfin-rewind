@@ -1,6 +1,7 @@
 import {
   downloadingProgress,
   generatingProgress,
+  isPastYear,
   playbackReportingAvailable,
   processingListensProgress,
   processingProgress,
@@ -56,6 +57,9 @@ import {
   tracksCache,
 } from "./values.ts";
 
+export const noPlaybackReportingDataForPastYear =
+  "No Playback Reporting data found for this year";
+
 async function waitForUi() {
   // 20% chance -> 80% speedup
   if (Math.random() > 0.8) {
@@ -74,6 +78,27 @@ const execute = async (): Promise<Result<ProcessingResults>> => {
   // small batch sizes slow down 10.10, but 10.11 needs them to avoid timeouts due to performance issues
   const preferSmallBatchSize = serverInfo?.Version?.includes?.("10.11.") ??
     true;
+
+  let listens: ListenQueryRow[] = [];
+
+  try {
+    const listensResult = await allListens();
+    if (!listensResult.success) {
+      throw listensResult.reason;
+    } else {
+      listens = listensResult.data;
+    }
+  } catch (error) {
+    console.error(`Couldn't get listensResult: ${error}`);
+    playbackReportingAvailable.set(false);
+  }
+
+  if (isPastYear && listens.length === 0) {
+    return logAndReturn("processing", {
+      success: false,
+      reason: noPlaybackReportingDataForPastYear,
+    });
+  }
 
   const libraryResult = await getMusicLibrary();
   if (!libraryResult.success || !libraryResult.data) {
@@ -174,20 +199,6 @@ const execute = async (): Promise<Result<ProcessingResults>> => {
     });
   }
   logAndReturn("libraryData", libraryData);
-
-  let listens: ListenQueryRow[] = [];
-
-  try {
-    const listensResult = await allListens();
-    if (!listensResult.success) {
-      throw listensResult.reason;
-    } else {
-      listens = listensResult.data;
-    }
-  } catch (error) {
-    console.error(`Couldn't get listensResult: ${error}`);
-    playbackReportingAvailable.set(false);
-  }
 
   processingProgress.setMax(libraryData.reduce(
     (sum, lib) =>
