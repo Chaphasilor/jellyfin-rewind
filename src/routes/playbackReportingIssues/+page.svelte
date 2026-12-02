@@ -37,8 +37,9 @@
           `The Playback Reporting plugin is installed, but the Jellyfin server needs to be restarted in order to activate it.`;
         break;
       case PlaybackReportingIssueAction.UPDATE_PLUGIN:
-        description =
-          `The Playback Reporting plugin is installed and active, but there is a newer version available. Please update the plugin to the latest version to make sure everything is working correctly.`;
+        description = $playbackReportingInspectionResult.setup?.unsupported
+          ? `The Playback Reporting plugin is installed, but this version doesn't work with your Jellyfin server. Please update the plugin to the latest version.`
+          : `The Playback Reporting plugin is installed and active, but there is a newer version available. Please update the plugin to the latest version to make sure everything is working correctly.`;
         break;
       case PlaybackReportingIssueAction.RETENTION_SHORT:
         description =

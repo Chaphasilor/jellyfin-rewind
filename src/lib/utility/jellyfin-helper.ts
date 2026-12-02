@@ -247,6 +247,21 @@ export async function checkIfPlaybackReportingInstalled(): Promise<
     };
   }
 
+  if (
+    [`NotSupported`, `Malfunctioned`].includes(
+      playbackReportingPluginInstallation.Status,
+    )
+  ) {
+    return {
+      installed: true,
+      version: playbackReportingPluginInstallation.Version,
+      id: playbackReportingPluginInstallation.Id,
+      restartRequired: false,
+      disabled: false,
+      unsupported: true,
+    };
+  }
+
   const playbackReportingSettingsResponse = await fetch(
     `${jellyfin.baseurl}/System/Configuration/playback_reporting`,
     {
@@ -426,8 +441,8 @@ function inspectPlaybackReportingSetup(
   } else if (playbackReportingSetup.disabled) {
     return PlaybackReportingIssueAction.ENABLE_PLUGIN;
   } else if (
-    playbackReportingSetup.version &&
-    (playbackReportingSetup?.version ?? 0) < 16
+    playbackReportingSetup.unsupported ||
+    parseInt(playbackReportingSetup.version ?? "") < 16
   ) {
     return PlaybackReportingIssueAction.UPDATE_PLUGIN;
   } else if (
