@@ -535,8 +535,9 @@ function generateCountsDelta(
     // this will make the data a bit more correct, by excluding items that haven't been played at all in the target year
     // if it was played this year => all plays from all time included
     // but if it wasn't played this year (only before that) => 0 plays counted
+    // ">=", not "===": Rewind is viewed in January, after the target year
     const jellyfinPlayCount = (item?.UserData?.LastPlayedDate &&
-        new Date(item?.UserData?.LastPlayedDate).getFullYear() < year)
+        new Date(item?.UserData?.LastPlayedDate).getFullYear() >= year)
       ? item?.UserData?.PlayCount ?? 0
       : 0;
     return {
