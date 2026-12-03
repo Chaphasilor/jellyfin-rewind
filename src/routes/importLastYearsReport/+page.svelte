@@ -5,6 +5,7 @@
   import { importRewindReport } from "$lib/utility/oldReportDelta";
 
   let importingLastYearsReport = $state(false);
+  let importError: string | undefined = $state(undefined);
 </script>
 
 <div class="p-4">
@@ -44,22 +45,39 @@
           }
           try {
             importingLastYearsReport = true;
+            importError = undefined;
             //@ts-ignore
             input.disabled = true;
             //@ts-ignore
-            oldReport.set(await importRewindReport(e.target.files[0]));
+            const report = await importRewindReport(e.target.files[0]);
+            const reportYear = Number(report?.jellyfinRewindReport?.year);
+            if (reportYear !== year - 1) {
+              throw new Error(
+                `This is the Rewind Report for ${
+                  reportYear || "an unknown year"
+                }, but this Rewind needs the one for ${year - 1}.`,
+              );
+            }
+            oldReport.set(report);
             console.log(`$oldReport:`, $oldReport);
             goto("/loading");
             // const featureDelta = await getFeatureDelta(oldReport, state.rewindReport)
             // console.log(`featureDelta:`, featureDelta)
           } catch (err) {
             console.error(`Error while importing rewind report:`, err);
+            importError = err instanceof Error ? err.message : String(err);
           }
           //@ts-ignore
           input.disabled = false;
           importingLastYearsReport = false;
         }}
       />
+
+      {#if importError}
+        <p class="mt-6 px-10 text-base text-balance font-medium text-red-400">
+          {importError}
+        </p>
+      {/if}
 
       {#if importingLastYearsReport}
         <p
