@@ -15,7 +15,12 @@ import {
   type RewindReport,
   type Track,
 } from "../types.ts";
-import { oldReport, playbackReportingAvailable, year } from "$lib/globals.ts";
+import {
+  end,
+  oldReport,
+  playbackReportingAvailable,
+  year,
+} from "$lib/globals.ts";
 import Jellyfin from "$lib/jellyfin/index.ts";
 import { getFeatureDelta } from "./oldReportDelta.ts";
 import { logAndReturn } from "./logging.ts";
@@ -416,7 +421,9 @@ export async function processingResultToRewindReport(
       trackValue.counters[dataSource].fullPlays > 0
     );
 
-    const today = new Date();
+    // "forgotten" is relative to the end of the target year, so that reports
+    // for past years aren't skewed by the time that passed since then
+    const today = new Date(Math.min(Date.now(), end.getTime()));
     const millisecondsPerDay = 86_400_000;
     const playCountWeight = 20;
 

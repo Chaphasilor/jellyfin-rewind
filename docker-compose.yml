@@ -3,7 +3,17 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      # defaults baked into the image (optional)
+      # args:
+      #   VITE_TARGET_YEAR: "2026"
+      #   VITE_DEFAULT_SERVER_URL: "https://jellyfin.example.com"
+      #   VITE_LOCK_SERVER_URL: "false"
     container_name: jellyfin-rewind-2025
+    # overrides applied on container start, no rebuild needed (optional)
+    # environment:
+    #   TARGET_YEAR: "2026"
+    #   DEFAULT_SERVER_URL: "https://jellyfin.example.com"
+    #   LOCK_SERVER_URL: "true"
     ports:
       - 80:80
     restart: unless-stopped

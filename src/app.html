@@ -6,6 +6,8 @@
       name="viewport"
       content="width=device-width, initial-scale=1"
     />
+    <!-- runtime configuration, must load before the app (see src/lib/config.ts) -->
+    <script src="%sveltekit.assets%/config.js"></script>
     %sveltekit.head%
   </head>
   <body

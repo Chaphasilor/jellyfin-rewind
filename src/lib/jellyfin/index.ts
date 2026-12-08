@@ -1,3 +1,4 @@
+import { defaultServerUrl, serverUrlLocked } from "$lib/config";
 import { endSql as endExclusiveSql, startSql, year } from "$lib/globals.ts";
 import type {
   JellyfinResponse_SystemInfoPublic,
@@ -7,7 +8,7 @@ import type {
   User,
 } from "$lib/types.ts";
 import { logAndReturn } from "$lib/utility/logging.ts";
-import { stringToUrl } from "$lib/utility/other.ts";
+import { normalizeServerUrl, stringToUrl } from "$lib/utility/other.ts";
 
 class Jellyfin {
   token?: string;
@@ -31,7 +32,15 @@ class Jellyfin {
     if (!url_.success) return url_; // invalid URL
     console.log(`url:`, url);
 
-    this.baseurl = url_.data!.toString().replace(/\/+$/, "");
+    const baseurl = normalizeServerUrl(url_.data!);
+    if (serverUrlLocked && baseurl !== defaultServerUrl) {
+      return logAndReturn("connectToUrl", {
+        success: false,
+        reason: `This instance only allows connecting to ${defaultServerUrl}`,
+      });
+    }
+
+    this.baseurl = baseurl;
     console.log(`connectToURL baseUrl:`, this.baseurl);
 
     const ping = await this.pingServer();

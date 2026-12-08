@@ -6,13 +6,14 @@
   import ForwardsArrowIcon from "$lib/components/icons/ForwardsArrowIcon.svelte";
   import JellyfinRewindLogo from "$lib/components/JellyfinRewindLogo.svelte";
   import Modal from "$lib/components/Modal.svelte";
+  import { defaultServerUrl, serverUrlLocked } from "$lib/config";
   import { playbackReportingInspectionResult } from "$lib/globals";
   import jellyfin from "$lib/jellyfin";
   import { PlaybackReportingIssueAction } from "$lib/types";
   import { checkPlaybackReportingSetup } from "$lib/utility/jellyfin-helper";
   import { onMount } from "svelte";
 
-  let serverUrl: string = $state("");
+  let serverUrl: string = $state(defaultServerUrl ?? "");
   let userName: string = $state("");
   let userPassword: string = $state("");
   let connectionHelpOpen = $state(false);
@@ -40,7 +41,7 @@
   // only when devin' attempt an auto login
   if (dev) {
     import("$env/static/public").then(async (i) => {
-      serverUrl = i.PUBLIC_JELLYFIN_SERVER_URL;
+      if (!serverUrlLocked) serverUrl = i.PUBLIC_JELLYFIN_SERVER_URL;
       userName = i.PUBLIC_JELLYFIN_USERNAME;
       userPassword = i.PUBLIC_JELLYFIN_PASSWORD;
       if (!serverUrl || !userName || !userPassword) return;
@@ -93,6 +94,7 @@
 
   let lastKeyPress = 0;
   function handleServerInput() {
+    if (serverUrlLocked) return;
     lastKeyPress = Date.now();
     setTimeout(async () => {
       if (Date.now() - lastKeyPress > 1200) {
@@ -128,6 +130,10 @@
     if (jellyfin.baseurl) {
       serverUrl = jellyfin.baseurl;
       serverValid = true;
+    } else if (serverUrl) {
+      // pre-filled with the configured server, check it right away
+      // (errors are shown by pingServer itself)
+      await pingServer().catch(() => {});
     }
   });
 </script>
@@ -139,23 +145,35 @@
   <div
     class="mt-6 flex flex-col gap-6 text-lg font-medium leading-6 text-gray-500 dark:text-gray-400 mb-4 max-w-lg w-full mx-auto text-balance text-center px-2"
   >
-    <p class="">
-      Type in the web address (URL) of your Jellyfin server in the field below.
-    </p>
-    <p class="text-sm">
-      If you don't know the URL, you can open your Jellyfin app, open the
-      menu/sidebar and click on "Select Server". It should display your server's
-      URL and you can easily copy it!
-    </p>
+    {#if serverUrlLocked}
+      <p class="">
+        Log in with your account on the Jellyfin server below.
+      </p>
+    {:else}
+      <p class="">
+        Type in the web address (URL) of your Jellyfin server in the field
+        below.
+      </p>
+      <p class="text-sm">
+        If you don't know the URL, you can open your Jellyfin app, open the
+        menu/sidebar and click on "Select Server". It should display your
+        server's URL and you can easily copy it!
+      </p>
+    {/if}
   </div>
   <form class="form px-3" on:submit={tryLogIn}>
     <label class="relative flex flex-col" for="serverUrl">
       <small>Server URL</small>
       <input
         class="font-mono"
+        class:opacity-60={serverUrlLocked}
         name="serverUrl"
         type="url"
         placeholder="https://demo.jellyfin.org"
+        readonly={serverUrlLocked}
+        title={serverUrlLocked
+        ? "This instance is configured for this server only"
+        : undefined}
         bind:value={serverUrl}
         on:keyup={handleServerInput}
       />
