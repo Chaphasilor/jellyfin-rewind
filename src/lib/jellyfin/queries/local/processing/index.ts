@@ -246,7 +246,8 @@ const execute = async (): Promise<Result<ProcessingResults>> => {
     for (let i = 0; i < lib.tracks.length; i++) {
       const track = lib.tracks[i];
       await processingProgress.next();
-      if (track.UserData.IsFavorite) favorites.v++;
+      // UserData can be missing (e.g. seen with Jellyfin 12.x)
+      if (track.UserData?.IsFavorite) favorites.v++;
       const processedTrack = compactTrack(track);
       const processedTrackId = tracksCache.setAndGetValue(
         track.Id,
