@@ -1,4 +1,5 @@
-import { endSql as endExclusiveSql, startSql, year } from "$lib/globals.ts";
+import { version } from "$app/environment";
+import { endSql as endExclusiveSql, startSql } from "$lib/globals.ts";
 import type {
   JellyfinResponse_SystemInfoPublic,
   JellyfinResponse_UsersAuthenticateByName,
@@ -171,7 +172,7 @@ class Jellyfin {
   get deviceProfile() {
     return {
       clientName: `Jellyfin Rewind`,
-      clientVersion: `0.${year}.0`,
+      clientVersion: version,
       deviceName: `Chrome`,
       deviceId: `90a83627-401a-4f19-bf93-be8ccf521b27`,
     };

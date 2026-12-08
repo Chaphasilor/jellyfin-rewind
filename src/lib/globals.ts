@@ -1,5 +1,7 @@
 import { writable } from "svelte/store";
+import { browser } from "$app/environment";
 import { formatDateToSql } from "./utility/format.ts";
+import { defaultYear, pickYear } from "./utility/year.ts";
 import type {
   FullRewindReport,
   LightRewindReport,
@@ -9,7 +11,22 @@ import type {
 } from "./types.ts";
 import { Progress } from "./utility/Progress.ts";
 
-export const year = 2025;
+const urlYear = browser
+  ? new URLSearchParams(location.search).get("year")
+  : null;
+let sessionYear: string | null = null;
+try {
+  sessionYear = sessionStorage.getItem("year");
+} catch {
+  // storage blocked by the browser
+}
+export const year = pickYear([urlYear, sessionYear], new Date());
+try {
+  sessionStorage.setItem("year", year.toString());
+} catch {
+  // storage blocked by the browser
+}
+export const isPastYear = year < defaultYear(new Date());
 export const start = new Date(year, 0, 1);
 export const end = new Date(year + 1, 0, 1);
 export const startSql = formatDateToSql(start);
