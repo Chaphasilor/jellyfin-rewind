@@ -410,13 +410,15 @@ export async function loadItemInfo(
 }
 
 export function compactTrack(track: JellyfinTrack): Track {
+  // Jellyfin omits null fields, so don't rely on any of them being present
+  const genreItems = track.GenreItems ?? [];
   if (
-    track.GenreItems.length > 0 && (
-      track.GenreItems.at(0)?.Id === "b07f6e4dee1b2ef4b4387eedde4f3145"
-      // || track.GenreItems.at(0)?.Name === "Dance"
+    genreItems.length > 0 && (
+      genreItems.at(0)?.Id === "b07f6e4dee1b2ef4b4387eedde4f3145"
+      // || genreItems.at(0)?.Name === "Dance"
     )
   ) {
-    console.log(`track.GenreItems:`, track.GenreItems);
+    console.log(`track.GenreItems:`, genreItems);
   }
   return {
     id: track.Id,
@@ -426,22 +428,20 @@ export function compactTrack(track: JellyfinTrack): Track {
       ? new Date(track.PremiereDate).getFullYear()
       : null,
     albumId: track.AlbumId,
-    artists: track.ArtistItems.map((
+    artists: (track.ArtistItems ?? []).map((
       { Id, Name }: { Id: string; Name: string },
     ) => Id),
-    albumArtists: track.AlbumArtists.map((
+    albumArtists: (track.AlbumArtists ?? []).map((
       { Id, Name }: { Id: string; Name: string },
     ) => Id),
     duration: Math.ceil(track.RunTimeTicks / 10_000_000),
-    favorite: track.UserData.IsFavorite,
+    favorite: track.UserData?.IsFavorite ?? false,
     lastPlayed: track.UserData?.LastPlayedDate
       ? new Date(track.UserData.LastPlayedDate)
       : null,
-    genres: track.GenreItems.map(({ Id, Name }: { Id: string; Name: string }) =>
-      Id
-    ),
+    genres: genreItems.map(({ Id, Name }: { Id: string; Name: string }) => Id),
     imageTag: (track.ImageTags ?? { Primary: undefined }).Primary,
-    imageBlur: track.ImageTags && track.ImageBlurHashes.Primary
+    imageBlur: track.ImageTags && track.ImageBlurHashes?.Primary
       ? track.ImageBlurHashes.Primary[track.ImageTags.Primary]
       : undefined,
   };
