@@ -3,7 +3,7 @@ import {
   generatingProgress,
   processingListensProgress,
   processingProgress,
-  year,
+  start,
 } from "$lib/globals.ts";
 import jellyfin from "$lib/jellyfin/index.ts";
 import {
@@ -535,8 +535,10 @@ function generateCountsDelta(
     // this will make the data a bit more correct, by excluding items that haven't been played at all in the target year
     // if it was played this year => all plays from all time included
     // but if it wasn't played this year (only before that) => 0 plays counted
+    // (played after the target year also counts, e.g. when generating the report in January,
+    // since Jellyfin only stores the last play date)
     const jellyfinPlayCount = (item?.UserData?.LastPlayedDate &&
-        new Date(item?.UserData?.LastPlayedDate).getFullYear() < year)
+        new Date(item.UserData.LastPlayedDate) >= start)
       ? item?.UserData?.PlayCount ?? 0
       : 0;
     return {
