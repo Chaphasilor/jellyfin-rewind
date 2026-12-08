@@ -47,6 +47,30 @@ The zip-archive will need to be extracted into a folder that is served by a web
 server, like Apache or Nginx. The Docker image will need a to have port 80
 exposed instead.
 
+**Configuration (self-hosting)**
+
+A self-hosted instance can be configured without rebuilding it. All settings are
+optional:
+
+| `config.js` key    | Docker env (on start) | Build arg / `.env` (default) | Description                                               |
+| ------------------ | --------------------- | ---------------------------- | --------------------------------------------------------- |
+| `targetYear`       | `TARGET_YEAR`         | `VITE_TARGET_YEAR`           | Year to generate the Rewind for                           |
+| `defaultServerUrl` | `DEFAULT_SERVER_URL`  | `VITE_DEFAULT_SERVER_URL`    | Jellyfin server URL pre-filled on the login page          |
+| `lockServerUrl`    | `LOCK_SERVER_URL`     | `VITE_LOCK_SERVER_URL`       | `true` to only allow connecting to the default server URL |
+
+`config.js` takes precedence over the build-time values, which take precedence
+over the built-in defaults.
+
+- **Docker:** set the environment variables, e.g.
+  `docker run -p 80:80 -e TARGET_YEAR=2026 -e DEFAULT_SERVER_URL=https://jellyfin.example.com -e LOCK_SERVER_URL=true <image>`.
+  They are written to `config.js` on every container start, so restarting the
+  container is enough to apply changes.
+- **Zip archive:** edit `config.js` next to `index.html`. Make sure your web
+  server doesn't let browsers cache that file for long.
+
+Locking the server URL is a convenience for single-server instances, not a
+security feature.
+
 **HTTP** (works for both http and https Jellyfin servers, as long as they are
 accessible over the internet):
 

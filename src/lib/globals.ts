@@ -8,8 +8,9 @@ import type {
   RewindReport,
 } from "./types.ts";
 import { Progress } from "./utility/Progress.ts";
+import { targetYear } from "./config";
 
-export const year = 2025;
+export const year = targetYear;
 export const start = new Date(year, 0, 1);
 export const end = new Date(year + 1, 0, 1);
 export const startSql = formatDateToSql(start);

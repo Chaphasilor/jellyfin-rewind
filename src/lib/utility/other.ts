@@ -13,6 +13,14 @@ export async function getCurrentWritableValue<T>(
   );
 }
 
+/**
+ * Canonical form of a server URL, used both when connecting and when comparing
+ * against the configured server URL. Keeps a custom path prefix (e.g. `/jellyfin`).
+ */
+export function normalizeServerUrl(url: URL): string {
+  return url.toString().replace(/\/+$/, "");
+}
+
 export function stringToUrl(url: string): Result<URL> {
   let success = true;
   let data: URL | null = null;
