@@ -1,5 +1,5 @@
 # make build
-FROM denoland/deno:latest AS build
+FROM denoland/deno:2.9.8 AS build
 
 WORKDIR /app
 COPY . .
@@ -23,7 +23,8 @@ RUN deno task build
 
 
 # host
-FROM nginx:alpine
+# stable branch, still receives patch releases
+FROM nginx:1.30-alpine
 # this image is used to serve the static files, without any nodejs dependency
 # change default nginx config to serve our built files in SPA mode
 COPY nginx.conf /etc/nginx/conf.d/default.conf
