@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: jellyfin-rewind-2025
+    container_name: jellyfin-rewind-2026
     ports:
       - 80:80
     restart: unless-stopped

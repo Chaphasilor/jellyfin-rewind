@@ -29,3 +29,4 @@ dist/
 reddit-post.md
 dist-self-host/
 .svelte-kit/
+.github/extensions/
