@@ -58,7 +58,7 @@
 
   function checkIfCanContinue() {
     if (
-      $playbackReportingInspectionResult.issue ===
+      $playbackReportingInspectionResult?.issue ===
         PlaybackReportingIssueAction.CONFIGURED_CORRECTLY
     ) {
       goto("/importLastYearsReport");
@@ -95,7 +95,7 @@
     </p>
     <!-- actions -->
     {#if jellyfin.user?.isAdmin}
-      {#if       $playbackReportingInspectionResult.issue ===
+      {#if       $playbackReportingInspectionResult?.issue ===
         PlaybackReportingIssueAction.INSTALL_PLUGIN}
         <!-- svelte-ignore event_directive_deprecated -->
         <button
@@ -117,7 +117,7 @@
         >
           Install Playback Reporting Plugin!
         </button>
-      {:else if       $playbackReportingInspectionResult.issue ===
+      {:else if       $playbackReportingInspectionResult?.issue ===
         PlaybackReportingIssueAction.RESTART_SERVER}
         <!-- svelte-ignore event_directive_deprecated -->
         <button
@@ -147,7 +147,7 @@
               : `Restart Jellyfin Server`
           }
         </button>
-      {:else if       $playbackReportingInspectionResult.issue ===
+      {:else if       $playbackReportingInspectionResult?.issue ===
           PlaybackReportingIssueAction.ENABLE_PLUGIN &&
         $playbackReportingInspectionResult.setup}
         <!-- svelte-ignore event_directive_deprecated -->
@@ -172,7 +172,7 @@
         >
           Enable Playback Reporting Plugin!
         </button>
-      {:else if       $playbackReportingInspectionResult.issue ===
+      {:else if       $playbackReportingInspectionResult?.issue ===
         PlaybackReportingIssueAction.UPDATE_PLUGIN}
         <a
           class="px-3 py-2 my-1 mx-auto rounded-md text-white font-semibold bg-[#00A4DC]"
@@ -193,7 +193,7 @@
         >
           Check Again
         </button>
-      {:else if       $playbackReportingInspectionResult.issue ===
+      {:else if       $playbackReportingInspectionResult?.issue ===
         PlaybackReportingIssueAction.RETENTION_SHORT}
         <!-- svelte-ignore event_directive_deprecated -->
         <button
@@ -245,7 +245,7 @@
         >
           Set retention interval to 2 years
         </button>
-      {:else if       $playbackReportingInspectionResult.issue ===
+      {:else if       $playbackReportingInspectionResult?.issue ===
         PlaybackReportingIssueAction.USER_IGNORED}
         <a
           class="px-3 py-2 my-1 mx-auto rounded-md text-white font-semibold bg-[#00A4DC]"
