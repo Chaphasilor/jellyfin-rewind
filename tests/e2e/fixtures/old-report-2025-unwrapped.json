@@ -1,0 +1,55 @@
+{
+  "commit": "5de59eb",
+  "year": 2025,
+  "timestamp": "2025-12-31T12:00:00.000Z",
+  "user": {
+    "id": "user-alice",
+    "name": "alice"
+  },
+  "server": {
+    "LocalAddress": "http://jellyfin.test",
+    "ServerName": "Test Jellyfin",
+    "Version": "10.10.7",
+    "ProductName": "Jellyfin Server",
+    "OperatingSystem": "Linux",
+    "Id": "server-id",
+    "StartupWizardCompleted": true,
+    "PublicAddress": ""
+  },
+  "type": "light",
+  "playbackReportAvailable": true,
+  "playbackReportDataMissing": false,
+  "generalStats": {
+    "totalPlays": {
+      "playbackReport": 40,
+      "average": 35,
+      "jellyfin": 30
+    },
+    "totalPlaybackDurationMinutes": {
+      "playbackReport": 900,
+      "average": 850,
+      "jellyfin": 800
+    },
+    "totalPlaybackDurationHours": {
+      "playbackReport": 15,
+      "average": 14.2,
+      "jellyfin": 13.3
+    },
+    "uniqueTracksPlayed": 10,
+    "uniqueAlbumsPlayed": 4,
+    "uniqueArtistsPlayed": 5
+  },
+  "libraryStats": {
+    "tracks": {
+      "total": 20,
+      "favorite": 5
+    },
+    "albums": {
+      "total": 5
+    },
+    "artists": {
+      "total": 6
+    }
+  },
+  "playbackReportComplete": true
+}

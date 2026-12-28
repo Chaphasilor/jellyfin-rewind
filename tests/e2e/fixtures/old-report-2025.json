@@ -1,0 +1,39 @@
+{
+  "jellyfinRewindReport": {
+    "year": 2025,
+    "timestamp": "2025-12-31T12:00:00.000Z",
+    "playbackReportAvailable": true,
+    "generalStats": {
+      "totalPlays": {
+        "playbackReport": 40,
+        "average": 35,
+        "jellyfin": 30
+      },
+      "totalPlaybackDurationMinutes": {
+        "playbackReport": 900,
+        "average": 850,
+        "jellyfin": 800
+      },
+      "totalPlaybackDurationHours": {
+        "playbackReport": 15,
+        "average": 14.2,
+        "jellyfin": 13.3
+      },
+      "uniqueTracksPlayed": 10,
+      "uniqueAlbumsPlayed": 4,
+      "uniqueArtistsPlayed": 5
+    },
+    "libraryStats": {
+      "tracks": {
+        "total": 20,
+        "favorite": 5
+      },
+      "albums": {
+        "total": 5
+      },
+      "artists": {
+        "total": 6
+      }
+    }
+  }
+}

@@ -30,3 +30,9 @@ reddit-post.md
 dist-self-host/
 .svelte-kit/
 .github/extensions/
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
