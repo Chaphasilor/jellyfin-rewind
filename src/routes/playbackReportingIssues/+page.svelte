@@ -176,9 +176,10 @@
         PlaybackReportingIssueAction.UPDATE_PLUGIN}
         <a
           class="px-3 py-2 my-1 mx-auto rounded-md text-white font-semibold bg-[#00A4DC]"
-          href="{jellyfin.baseurl}/web/#/dashboard/plugins/${$playbackReportingInspectionResult
-            ?.setup?.id ??
-            `5c53438191a343cb907a35aa02eb9d2c`}?name=Playback%20Reporting"
+          href={`${jellyfin.baseurl}/web/#/dashboard/plugins/${
+            $playbackReportingInspectionResult?.setup?.id ??
+            `5c53438191a343cb907a35aa02eb9d2c`
+          }?name=Playback%20Reporting`}
           target="_blank"
         >Update Playback Reporting Plugin!</a>
         <!-- svelte-ignore event_directive_deprecated -->
