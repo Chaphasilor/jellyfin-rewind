@@ -321,7 +321,8 @@
     if (!soundMuted) {
       inactivePlayer.volume = 0;
       activePlayer.volume = 1;
-      inactivePlayer.play();
+      // play() rejects if playback is paused before it starts
+      inactivePlayer.play().catch(() => {});
       inactivePlayer.volume = 0;
 
       // I hate Safari
@@ -451,7 +452,7 @@
     }
 
     activePlayer.volume = 0;
-    activePlayer.play();
+    activePlayer.play().catch(() => {});
 
     const fadePerStep = 0.05;
     const fadeDuration = 750;
