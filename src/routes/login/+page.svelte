@@ -39,10 +39,10 @@
 
   // only when devin' attempt an auto login
   if (dev) {
-    import("$env/static/public").then(async (i) => {
-      serverUrl = i.PUBLIC_JELLYFIN_SERVER_URL;
-      userName = i.PUBLIC_JELLYFIN_USERNAME;
-      userPassword = i.PUBLIC_JELLYFIN_PASSWORD;
+    import("$env/dynamic/public").then(async ({ env }) => {
+      serverUrl = env.PUBLIC_JELLYFIN_SERVER_URL ?? "";
+      userName = env.PUBLIC_JELLYFIN_USERNAME ?? "";
+      userPassword = env.PUBLIC_JELLYFIN_PASSWORD ?? "";
       if (!serverUrl || !userName || !userPassword) return;
       await pingServer();
       await authenticate();

@@ -129,12 +129,12 @@ export type Genre = {
 export const TrueCounterSources = {
   PLAYBACK_REPORTING: "playbackReporting",
   JELLYFIN: "jellyfin",
-};
+} as const;
 export type TrueCounterSources =
   typeof TrueCounterSources[keyof typeof TrueCounterSources];
 const VirtualCounterSources = {
   AVERAGE: "average",
-};
+} as const;
 export const CounterSources = {
   ...TrueCounterSources,
   ...VirtualCounterSources,
@@ -233,7 +233,7 @@ export type PlaybackCounterDelta = Partial<
   PlaybackCounter["counters"][TrueCounterSources]
 >;
 export type NumericPlaybackCounterKeys = keyof Omit<
-  PlaybackCounter["counters"][CounterSources],
+  PlaybackCounter["counters"][TrueCounterSources],
   "listens"
 >;
 

@@ -2,6 +2,7 @@ import {
   CounterSources,
   type NumericPlaybackCounterKeys,
   PlaybackCounter,
+  type TrueCounterSources,
 } from "../types.ts";
 
 export default class Cache<D> {
@@ -13,9 +14,11 @@ export default class Cache<D> {
     }
   > = {};
   private keys: Set<string> = new Set();
-  private defaultCounters: PlaybackCounter["counters"][CounterSources];
+  private defaultCounters: PlaybackCounter["counters"][TrueCounterSources];
 
-  constructor(defaultCounters: PlaybackCounter["counters"][CounterSources]) {
+  constructor(
+    defaultCounters: PlaybackCounter["counters"][TrueCounterSources],
+  ) {
     // copy because else multiple Caches share the same counters
     this.defaultCounters = { ...defaultCounters };
   }
@@ -47,8 +50,8 @@ export default class Cache<D> {
 
   count(
     key: string,
-    source: CounterSources,
-    delta: Partial<PlaybackCounter["counters"][CounterSources]>,
+    source: TrueCounterSources,
+    delta: Partial<PlaybackCounter["counters"][TrueCounterSources]>,
   ) {
     if (!this.hasKey(key)) return;
     this.data[key].counters.applyDelta(source, delta);
@@ -93,9 +96,7 @@ export default class Cache<D> {
       return this.entries.sort(
         (a, b) =>
           (ascending ? 1 : -1) *
-          //@ts-ignore: TS can't extend enums
           (a[1].counters[source][counter] -
-            //@ts-ignore: TS can't extend enums
             b[1].counters[source][counter]),
       );
     }
@@ -104,9 +105,7 @@ export default class Cache<D> {
       let bCount = 0;
       (counter as (NumericPlaybackCounterKeys)[]).forEach(
         (c) => {
-          //@ts-ignore: TS can't extend enums
           aCount += a[1].counters[source][c];
-          //@ts-ignore: TS can't extend enums
           bCount += b[1].counters[source][c];
         },
       );

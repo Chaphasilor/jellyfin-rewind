@@ -19,6 +19,7 @@ import {
   type PlaybackCounterDelta,
   type Result,
   type Track,
+  type TrueCounterSources,
 } from "$lib/types.ts";
 import { getDayOfYear } from "$lib/utility/other.ts";
 import { logAndReturn } from "../../../../utility/logging.ts";
@@ -134,7 +135,7 @@ export function getTrackFromItem(item: any) {
 }
 
 export function increaseTimesForTrack(
-  source: CounterSources,
+  source: TrueCounterSources,
   listen: Listen | null,
   delta: PlaybackCounterDelta,
 ) {
@@ -521,7 +522,7 @@ export function increaseCachesForJellyfinTrack(
 function generateCountsDelta(
   listen: Listen | null,
   item: JellyfinTrack | JellyfinAlbum | JellyfinArtist | JellyfinGenre,
-): Partial<PlaybackCounter["counters"][CounterSources]> {
+): Partial<PlaybackCounter["counters"][TrueCounterSources]> {
   if (listen !== null) {
     return {
       fullPlays: listen.isFullPlay ? 1 : 0,
@@ -578,7 +579,7 @@ export function updateCountersForJellyfinTrack(
 }
 
 export function updateCountersForAlbum(
-  source: CounterSources,
+  source: TrueCounterSources,
   album: JellyfinAlbum,
 ) {
   const delta = generateCountsDelta(null, album);
@@ -587,7 +588,7 @@ export function updateCountersForAlbum(
 }
 
 export function updateCountersForArtist(
-  source: CounterSources,
+  source: TrueCounterSources,
   artist: JellyfinArtist,
 ) {
   const delta = generateCountsDelta(null, artist);
@@ -596,7 +597,7 @@ export function updateCountersForArtist(
 }
 
 export function updateCountersForGenre(
-  source: CounterSources,
+  source: TrueCounterSources,
   genre: JellyfinGenre,
 ) {
   const delta = generateCountsDelta(null, genre);
