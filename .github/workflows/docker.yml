@@ -8,7 +8,31 @@ on:
       - "*.*.*"
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Install dependencies
+        run: deno install --allow-scripts
+
+      - name: Type-check
+        run: deno task check
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end tests
+        run: deno task test:e2e
+
   docker:
+    needs: check
     runs-on: ubuntu-latest
     steps:
       - name: Docker meta
