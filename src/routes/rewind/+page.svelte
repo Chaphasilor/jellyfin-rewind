@@ -229,16 +229,30 @@
   }
 
   let featureInstances: Record<number, FeatureEvents> = {};
+  let ignoreScrollEventsUntil = 0;
 
   function scrollToActive() {
     const element = document.getElementById(
       `feature-${currentFeatureIndex}`,
     );
-    element?.scrollIntoView({
+    const content = element?.closest(".content");
+    if (!element || !content) return;
+    // Measure relative to the page container: while a page transition is
+    // still animating out, the previous page above us would skew the offset.
+    const offset = element.getBoundingClientRect().top -
+      content.getBoundingClientRect().top;
+    window.scrollTo({
+      top: offset,
       behavior: "smooth",
-      inline: "center",
-      block: "start",
     });
+    // Smooth scrolling emits scroll events until it finishes; ignore them so
+    // the animation isn't restarted on every frame.
+    ignoreScrollEventsUntil = Date.now() + 1000;
+  }
+
+  function handleWindowScroll() {
+    if (Date.now() < ignoreScrollEventsUntil) return;
+    scrollToActive();
   }
 
   function nextFeature() {
@@ -481,7 +495,7 @@
   on:resize={scrollToActive}
   on:focus={scrollToActive}
   on:blur={scrollToActive}
-  on:scroll={scrollToActive}
+  on:scroll={handleWindowScroll}
 />
 
 {#snippet renderFeature(
