@@ -87,6 +87,7 @@
     if (auth.success) {
       error = undefined;
     } else {
+      error = auth.reason;
       throw auth.reason;
     }
   }
