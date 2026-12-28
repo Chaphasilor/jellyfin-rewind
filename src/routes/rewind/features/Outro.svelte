@@ -19,9 +19,7 @@
       `jellyfin-rewind-report-${$rewindReport.jellyfinRewindReport.year}_for-${
         jellyfin.user?.name ?? ``
       }_${new Date().toISOString().slice(0, 10)}.json`;
-    const data = new Blob([JSON.stringify(
-      $rewindReport.jellyfinRewindReport,
-    )], {
+    const data = new Blob([JSON.stringify($rewindReport)], {
       type: "text/json",
     });
 
