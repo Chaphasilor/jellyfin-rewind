@@ -9,14 +9,40 @@ import type {
 } from "$lib/types.ts";
 import { logAndReturn } from "$lib/utility/logging.ts";
 import { stringToUrl } from "$lib/utility/other.ts";
+import { authState } from "./state.svelte.ts";
 
 class Jellyfin {
   token?: string;
   targetUserToken?: string;
-  baseurl?: string;
-  user?: User;
-  targetUser?: User;
   header?: string;
+
+  get baseurl() {
+    return authState.baseurl;
+  }
+  set baseurl(value: string | undefined) {
+    authState.baseurl = value;
+  }
+
+  get user() {
+    return authState.user;
+  }
+  set user(value: User | undefined) {
+    authState.user = value;
+  }
+
+  get targetUser() {
+    return authState.targetUser;
+  }
+  set targetUser(value: User | undefined) {
+    authState.targetUser = value;
+  }
+
+  get lastLoginUsedQuickConnect() {
+    return authState.lastLoginUsedQuickConnect;
+  }
+  set lastLoginUsedQuickConnect(value: boolean) {
+    authState.lastLoginUsedQuickConnect = value;
+  }
 
   get userId() {
     return this.targetUser?.id ?? this.user?.id;
@@ -191,20 +217,27 @@ class Jellyfin {
     route: string,
     body: object,
     logId: string,
-    asAdminTarget = false,
+    { asAdminTarget = false, viaQuickConnect = false } = {},
   ): Promise<Result<undefined>> {
-    if (asAdminTarget) {
-      // move existing login to target user
-      this.targetUserToken = this.token;
-      this.targetUser = this.user;
-    }
-
     const auth = (await this.fetchData(route, body)) as Result<
       JellyfinResponse_UsersAuthenticateByName
     >;
 
     if (!auth.success) {
       return logAndReturn(logId, auth);
+    }
+
+    if (asAdminTarget && !auth.data.User.Policy.IsAdministrator) {
+      return logAndReturn(logId, {
+        success: false,
+        reason: "This account is not an administrator.",
+      });
+    }
+
+    if (asAdminTarget) {
+      // move existing login to target user
+      this.targetUserToken = this.token;
+      this.targetUser = this.user;
     }
 
     this.token = auth.data.AccessToken;
@@ -214,6 +247,12 @@ class Jellyfin {
       isAdmin: auth.data.User.Policy.IsAdministrator,
       PrimaryImageTag: auth.data.User.PrimaryImageTag,
     };
+    this.lastLoginUsedQuickConnect = viaQuickConnect;
+    if (viaQuickConnect) {
+      sessionStorage.setItem("lastLoginUsedQuickConnect", "true");
+    } else {
+      sessionStorage.removeItem("lastLoginUsedQuickConnect");
+    }
 
     this.updateHeader();
     this.saveToLocalStorage();
@@ -237,7 +276,7 @@ class Jellyfin {
       "Users/AuthenticateByName",
       { Username, Pw },
       "userLogin",
-      true,
+      { asAdminTarget: true },
     );
   }
 
@@ -246,6 +285,7 @@ class Jellyfin {
       "Users/AuthenticateWithQuickConnect",
       { Secret: secret },
       "quickConnectLogin",
+      { viaQuickConnect: true },
     );
   }
 
@@ -254,7 +294,7 @@ class Jellyfin {
       "Users/AuthenticateWithQuickConnect",
       { Secret: secret },
       "quickConnectLogin",
-      true,
+      { asAdminTarget: true, viaQuickConnect: true },
     );
   }
 
@@ -457,7 +497,20 @@ class Jellyfin {
     return logAndReturn("save", { success: true });
   }
 
-  async load() {
+  private loadPromise?: Promise<unknown>;
+
+  load(): Promise<unknown> {
+    if (!this.loadPromise) {
+      this.loadPromise = this.loadSession().finally(() => {
+        this.loadPromise = undefined;
+      });
+    }
+    return this.loadPromise;
+  }
+
+  private async loadSession() {
+    this.lastLoginUsedQuickConnect =
+      sessionStorage.getItem("lastLoginUsedQuickConnect") === "true";
     const storedData = localStorage.getItem("session");
     if (storedData == null) {
       return logAndReturn("load", {
@@ -475,10 +528,14 @@ class Jellyfin {
   }
 
   terminateSession() {
-    delete this.token;
-    delete this.baseurl;
-    delete this.user;
-    delete this.header;
+    this.token = undefined;
+    this.targetUserToken = undefined;
+    this.baseurl = undefined;
+    this.user = undefined;
+    this.targetUser = undefined;
+    this.header = undefined;
+    this.lastLoginUsedQuickConnect = false;
+    sessionStorage.removeItem("lastLoginUsedQuickConnect");
     localStorage.removeItem("session");
     logAndReturn("terminate", "jellyfin object reset");
   }

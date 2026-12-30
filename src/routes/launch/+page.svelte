@@ -6,8 +6,9 @@
   import jellyfin from "$lib/jellyfin";
   import { onMount } from "svelte";
 
-  onMount(() => {
+  onMount(async () => {
     if (!$rewindReport) {
+      await jellyfin.load();
       if (jellyfin.baseurl && jellyfin.user) {
         goto("/loading");
       } else {

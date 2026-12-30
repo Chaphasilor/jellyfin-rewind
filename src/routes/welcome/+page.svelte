@@ -1,6 +1,6 @@
 <script>
   import { goto } from "$app/navigation";
-  import LogoutOrInIcon from "$lib/components/icons/LogoutOrInIcon.svelte";
+  import LogoutIcon from "$lib/components/icons/LogoutIcon.svelte";
   import JellyfinRewindLogo from "$lib/components/JellyfinRewindLogo.svelte";
   import { playbackReportingInspectionResult, year } from "$lib/globals";
   import jellyfin from "$lib/jellyfin";
@@ -64,12 +64,10 @@
         );
         if (
           $playbackReportingInspectionResult.issue !==
-            PlaybackReportingIssueAction.CONFIGURED_CORRECTLY
+          PlaybackReportingIssueAction.CONFIGURED_CORRECTLY
         ) {
           goto("/playbackReportingIssues");
-        } else if (
-          $playbackReportingInspectionResult.offlineImportAvailable
-        ) {
+        } else if ($playbackReportingInspectionResult.offlineImportAvailable) {
           goto("/importOfflinePlayback");
         } else {
           goto("/importLastYearsReport");
@@ -89,7 +87,7 @@
       }}
     >
       <span>Log out</span>
-      <LogoutOrInIcon />
+      <LogoutIcon />
     </button>
   {:else}
     <button

@@ -23,8 +23,9 @@
   const { current: downloadingCurrent, max: downloadingMax } =
     downloadingProgress;
 
-  onMount(() => {
+  onMount(async () => {
     console.log(`loading jellyfin:`, jellyfin);
+    await jellyfin.load();
     if (!jellyfin.baseurl || !jellyfin.user || !jellyfin.userId) {
       goto("/welcome");
       return;

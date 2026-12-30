@@ -66,6 +66,7 @@
   }
 
   onMount(async () => {
+    await jellyfin.load();
     // update the inspection result in case of page refresh
     playbackReportingInspectionResult.set(
       await checkPlaybackReportingSetup(),
