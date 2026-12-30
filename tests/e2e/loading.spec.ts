@@ -1,6 +1,8 @@
 import {
+  ADMIN_TOKEN,
   expect,
   processReportAndReachLaunch,
+  signInWithStoredSession,
   startAsAdmin,
   test,
 } from "./fixtures";
@@ -32,6 +34,15 @@ test.describe("loading page", () => {
 
     await expect(page).toHaveURL(/\/loading$/);
     await expect(page.getByText("An error occurred!")).toBeVisible();
+    await expect(page.getByText("No libraries found")).toBeVisible();
+  });
+
+  test("restores the session when reloading the page", async ({ page, jellyfinServer }) => {
+    jellyfinServer.devices = [];
+    jellyfinServer.libraries = [];
+    await signInWithStoredSession(page, ADMIN_TOKEN);
+    await page.goto("/loading");
+    await expect(page).toHaveURL(/\/loading$/);
     await expect(page.getByText("No libraries found")).toBeVisible();
   });
 });

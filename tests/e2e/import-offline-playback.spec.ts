@@ -1,5 +1,7 @@
 import {
+  ADMIN_TOKEN,
   expect,
+  signInWithStoredSession,
   startAsAdmin,
   submitLogin,
   test,
@@ -22,6 +24,15 @@ test.describe("import offline playback page", () => {
     await expect(
       page.getByRole("button", { name: "Continue without importing" }),
     ).toBeVisible();
+  });
+
+  test("restores the admin session when the page is reloaded", async ({ page }) => {
+    await signInWithStoredSession(page, ADMIN_TOKEN);
+    await page.goto("/importOfflinePlayback");
+    await expect(page.locator('label[for="import-file"]')).toBeVisible();
+    await expect(
+      page.getByText("Importing offline playback is only available"),
+    ).toHaveCount(0);
   });
 
   test("continues without importing to the old report import", async ({ page }) => {

@@ -171,4 +171,14 @@ test.describe("playback reporting issues page", () => {
     await page.goto("/playbackReportingIssues");
     await expect(page).toHaveURL(/\/importLastYearsReport$/);
   });
+
+  test("restores the admin session after a reload", async ({ page, jellyfinServer }) => {
+    jellyfinServer.playbackReporting.installed = false;
+    await signInWithStoredSession(page, ADMIN_TOKEN);
+    await page.goto("/playbackReportingIssues");
+    await expect(page).toHaveURL(/\/playbackReportingIssues$/);
+    await expect(
+      page.getByRole("button", { name: "Install Playback Reporting Plugin!" }),
+    ).toBeVisible();
+  });
 });

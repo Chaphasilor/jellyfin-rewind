@@ -253,6 +253,64 @@ test("reports and fixes a short playback reporting retention window", async ({ p
   expect(pageErrors).toEqual([]);
 });
 
+test("logs in via Quick Connect against the real Jellyfin server", async ({ page, pageErrors }) => {
+  const jellyfin = requireServer();
+
+  await page.goto("/login");
+  await page.locator('input[name="serverUrl"]').pressSequentially(jellyfin.url);
+  const codeButton = page.getByRole("button", { name: /^\d{6}$/ });
+  await expect(codeButton).toBeVisible({ timeout: 30_000 });
+  const code = ((await codeButton.textContent()) ?? "").trim();
+  expect(code).toMatch(/^\d{6}$/);
+
+  // Authorize the code the same way the Jellyfin UI does.
+  await jellyfin.api.expect(
+    "POST",
+    `/QuickConnect/Authorize?code=${code}&userId=${jellyfin.admin.id}`,
+    [200],
+    { token: jellyfin.admin.token },
+  );
+
+  await expect(page).toHaveURL(/\/importLastYearsReport$/, { timeout: 30_000 });
+  const session = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("session") ?? "{}")
+  ) as { token?: string; url?: string };
+  expect(session.token).toBeTruthy();
+  expect(session.url).toBe(jellyfin.url);
+  expect(pageErrors).toEqual([]);
+});
+
+test("admin login rejects non-admin Quick Connect accounts on the real server", async ({ page, pageErrors }) => {
+  const jellyfin = requireServer();
+
+  await login(
+    page,
+    jellyfin.url,
+    jellyfin.alice.name,
+    jellyfin.alice.password,
+  );
+  await expect(page).toHaveURL(/\/adminLogin$/, { timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Admin Login" }))
+    .toBeVisible();
+  await waitForPageTransition(page);
+
+  const codeButton = page.getByRole("button", { name: /^\d{6}$/ });
+  await expect(codeButton).toBeVisible({ timeout: 30_000 });
+  const code = ((await codeButton.textContent()) ?? "").trim();
+
+  await jellyfin.api.expect(
+    "POST",
+    `/QuickConnect/Authorize?code=${code}&userId=${jellyfin.alice.id}`,
+    [200],
+    { token: jellyfin.admin.token },
+  );
+
+  await expect(page.getByText("This account is not an administrator."))
+    .toBeVisible({ timeout: 15_000 });
+  await expect(page).toHaveURL(/\/adminLogin$/);
+  expect(pageErrors).toEqual([]);
+});
+
 test("imports offline playback through the real Playback Reporting plugin", async ({ page, pageErrors }) => {
   const jellyfin = requireServer();
   await jellyfin.registerFinampDevice();

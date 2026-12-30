@@ -30,6 +30,14 @@ export type MockJellyfinOptions = {
   listens?: FakeListen[];
   libraries?: Record<string, unknown>[];
   library?: Partial<ReturnType<typeof createLibrary>>;
+  quickConnectEnabled?: boolean;
+};
+
+export type MockQuickConnectRequest = {
+  secret: string;
+  code: string;
+  authenticated: boolean;
+  userId?: string;
 };
 
 export type RecordedRequest = {
@@ -85,6 +93,10 @@ export class MockJellyfin {
   unexpectedRequests: string[] = [];
   offlinePlaybackUploads: string[] = [];
 
+  quickConnectEnabled: boolean;
+  quickConnectRequests: MockQuickConnectRequest[] = [];
+  private quickConnectCounter = 0;
+
   constructor(options: MockJellyfinOptions = {}) {
     const library = createLibrary();
     this.library = {
@@ -107,6 +119,32 @@ export class MockJellyfin {
       { Id: "library-music", Name: "Music", CollectionType: "music" },
     ];
     this.listens = options.listens ?? createListens();
+    this.quickConnectEnabled = options.quickConnectEnabled ?? true;
+  }
+
+  pendingQuickConnect() {
+    return this.quickConnectRequests.filter((request) => !request.authenticated)
+      .at(-1);
+  }
+
+  /** Simulates authorizing a Quick Connect code from the Jellyfin UI. */
+  authorizeQuickConnect(code: string, asAdmin = true): boolean {
+    const request = this.quickConnectRequests.find((candidate) =>
+      candidate.code === code.trim()
+    );
+    if (!request) return false;
+    request.authenticated = true;
+    request.userId = asAdmin ? adminUser.Id : regularUser.Id;
+    return true;
+  }
+
+  /** Simulates a Quick Connect request timing out. */
+  expireQuickConnect(secret?: string) {
+    const target = secret ?? this.pendingQuickConnect()?.secret;
+    if (!target) return;
+    this.quickConnectRequests = this.quickConnectRequests.filter((request) =>
+      request.secret !== target
+    );
   }
 
   async handle(route: Route): Promise<void> {
@@ -151,6 +189,81 @@ export class MockJellyfin {
   ) {
     if (method === "GET" && path === "/System/Info/Public") {
       return json(route, this.serverInfo);
+    }
+
+    if (method === "GET" && path === "/QuickConnect/Enabled") {
+      return json(route, this.quickConnectEnabled);
+    }
+
+    if (method === "POST" && path === "/QuickConnect/Initiate") {
+      if (!this.quickConnectEnabled) {
+        return route.fulfill({
+          status: 401,
+          headers: CORS_HEADERS,
+          contentType: "text/plain",
+          body: "Quick connect is disabled",
+        });
+      }
+      const counter = ++this.quickConnectCounter;
+      const request: MockQuickConnectRequest = {
+        secret: `quick-connect-secret-${counter}`,
+        code: String(100000 + counter),
+        authenticated: false,
+      };
+      this.quickConnectRequests.push(request);
+      return json(route, {
+        Authenticated: false,
+        Secret: request.secret,
+        Code: request.code,
+        DeviceId: "90a83627-401a-4f19-bf93-be8ccf521b27",
+        DeviceName: "Chrome",
+        AppName: "Jellyfin Rewind",
+        AppVersion: "0.2026.0",
+        DateAdded: new Date().toISOString(),
+      });
+    }
+
+    if (method === "GET" && path === "/QuickConnect/Connect") {
+      const secret = url.searchParams.get("secret") ?? "";
+      const request = this.quickConnectRequests.find((candidate) =>
+        candidate.secret === secret
+      );
+      if (!request) {
+        return route.fulfill({
+          status: 404,
+          headers: CORS_HEADERS,
+          contentType: "text/plain",
+          body: "Unknown secret",
+        });
+      }
+      return json(route, {
+        Authenticated: request.authenticated,
+        Secret: request.secret,
+        Code: request.code,
+        DeviceId: "90a83627-401a-4f19-bf93-be8ccf521b27",
+        DeviceName: "Chrome",
+        AppName: "Jellyfin Rewind",
+        AppVersion: "0.2026.0",
+        DateAdded: new Date().toISOString(),
+      });
+    }
+
+    if (method === "POST" && path === "/Users/AuthenticateWithQuickConnect") {
+      const payload = JSON.parse(body ?? "{}") as { Secret?: string };
+      const request = this.quickConnectRequests.find((candidate) =>
+        candidate.secret === payload.Secret
+      );
+      if (!request?.authenticated) {
+        return json(route, { error: "Unauthorized" }, 401);
+      }
+      const user = request.userId === regularUser.Id
+        ? { ...regularUser, token: USER_TOKEN }
+        : { ...adminUser, token: ADMIN_TOKEN };
+      return json(route, {
+        AccessToken: user.token,
+        SessionInfo: { Id: `session-${user.Id}` },
+        User: user,
+      });
     }
 
     if (method === "POST" && path === "/Users/AuthenticateByName") {
