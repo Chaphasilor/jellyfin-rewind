@@ -34,6 +34,52 @@ export function stringToUrl(url: string): Result<URL> {
   };
 }
 
+const DEFAULT_JELLYFIN_PORT = "8096";
+const HAS_PORT_REGEX = /[^/]:\d+/;
+
+/**
+ * Builds the server URL variants to probe, mirroring Finamp's fallback order:
+ * HTTPS first, then HTTP if no protocol was given, then port 8096 if no
+ * port was given.
+ */
+export function getServerUrlCandidates(rawUrl: string): URL[] {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return [];
+
+  const unspecifiedProtocol = !/^https?:\/\//i.test(trimmed);
+  const urlString = (unspecifiedProtocol ? `https://${trimmed}` : trimmed)
+    .replace(/\/+$/, "");
+
+  const parsed = stringToUrl(urlString);
+  if (!parsed.success || !parsed.data) return [];
+
+  const unspecifiedPort = !HAS_PORT_REGEX.test(urlString);
+  const candidates: URL[] = [];
+  const add = (url: URL) => {
+    const href = url.toString();
+    if (!candidates.some((candidate) => candidate.toString() === href)) {
+      candidates.push(url);
+    }
+  };
+
+  let current = parsed.data;
+  add(current);
+
+  if (unspecifiedProtocol) {
+    current = new URL(current.toString());
+    current.protocol = "http:";
+    add(current);
+  }
+
+  if (unspecifiedPort) {
+    current = new URL(current.toString());
+    current.port = DEFAULT_JELLYFIN_PORT;
+    add(current);
+  }
+
+  return candidates;
+}
+
 export function getDayOfYear(date: Date) {
   const firstDay = new Date(date.getFullYear(), 0, 0);
   const diff = date.getTime() - firstDay.getTime(); // ms

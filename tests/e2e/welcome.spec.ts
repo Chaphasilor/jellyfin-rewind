@@ -29,9 +29,10 @@ test.describe("welcome page", () => {
   test("shows the stored session and allows logging out", async ({ page }) => {
     await signInWithStoredSession(page, ADMIN_TOKEN);
     await page.goto("/welcome");
-    await expect(page.getByText("You are currently logged in to"))
+    await expect(page.getByText("You are currently logged into"))
       .toBeVisible();
-    await expect(page.getByText(JELLYFIN_URL)).toBeVisible();
+    await expect(page.getByText("Test Jellyfin")).toBeVisible();
+    await expect(page.getByText("v10.10.7")).toBeVisible();
     await expect(page.getByRole("button", { name: "Continue as admin" }))
       .toBeVisible();
 
@@ -40,6 +41,46 @@ test.describe("welcome page", () => {
       .toBeVisible();
     const session = await page.evaluate(() => localStorage.getItem("session"));
     expect(session).toBeNull();
+  });
+
+  test("shows both logged in accounts and their roles", async ({ page }) => {
+    await page.addInitScript(
+      (session) => {
+        window.localStorage.setItem("session", JSON.stringify(session));
+      },
+      { token: ADMIN_TOKEN, url: JELLYFIN_URL, targetUserToken: USER_TOKEN },
+    );
+    await page.goto("/welcome");
+
+    await expect(page.getByText("alice", { exact: true })).toBeVisible();
+    await expect(page.getByText("admin", { exact: true })).toBeVisible();
+    await expect(page.getByText(/main account, source for stats/))
+      .toBeVisible();
+    await expect(page.getByText(/admin account/)).toBeVisible();
+  });
+
+  test("shows the user avatar next to the name when available", async ({ page }) => {
+    await page.route(
+      /\/Users\/user-admin\/Images\/Primary/,
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "image/png",
+          body: Buffer.from(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+            "base64",
+          ),
+        }),
+    );
+    await signInWithStoredSession(page, ADMIN_TOKEN);
+    await page.goto("/welcome");
+
+    const avatar = page.getByRole("img", { name: "User avatar" });
+    await expect(avatar).toBeVisible();
+    await expect(avatar).toHaveAttribute(
+      "src",
+      /\/Users\/user-admin\/Images\/Primary\?.*tag=admin-image-tag/,
+    );
   });
 
   test("continues to offline playback import when Finamp is available", async ({ page }) => {

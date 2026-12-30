@@ -8,8 +8,11 @@ import type {
   User,
 } from "$lib/types.ts";
 import { logAndReturn } from "$lib/utility/logging.ts";
-import { stringToUrl } from "$lib/utility/other.ts";
+import { getServerUrlCandidates } from "$lib/utility/other.ts";
 import { authState } from "./state.svelte.ts";
+
+const SERVER_PROBE_TIMEOUT_MS = 6_000;
+const SERVER_PROBE_FALLBACK_TIMEOUT_MS = 4_000;
 
 class Jellyfin {
   token?: string;
@@ -21,6 +24,13 @@ class Jellyfin {
   }
   set baseurl(value: string | undefined) {
     authState.baseurl = value;
+  }
+
+  get serverInfo() {
+    return authState.serverInfo;
+  }
+  set serverInfo(value: JellyfinResponse_SystemInfoPublic | undefined) {
+    authState.serverInfo = value;
   }
 
   get user() {
@@ -54,37 +64,67 @@ class Jellyfin {
   }
 
   async connectToURL(url: string): Promise<Result<undefined>> {
-    const url_ = stringToUrl(url);
-    if (!url_.success) return url_; // invalid URL
     console.log(`url:`, url);
 
-    this.baseurl = url_.data!.toString().replace(/\/+$/, "");
-    this.updateHeader();
-    console.log(`connectToURL baseUrl:`, this.baseurl);
-
-    const ping = await this.pingServer();
-    if (!ping.success) return ping; // invalid Server
-
-    if (!this.isServerSupported(ping.data)) {
+    const candidates = getServerUrlCandidates(url);
+    if (candidates.length === 0) {
       return logAndReturn("connectToUrl", {
         success: false,
-        reason: "The server does meat the version requirements",
+        reason: "The Given URL is invalid",
       });
     }
 
-    if (!ping.data.StartupWizardCompleted) {
-      return logAndReturn("connectToUrl", {
-        success: false,
-        reason:
-          "The servers setup appears to be not completed yet. Please Complete the Startup Wizard",
-      });
+    let lastError: Result<JellyfinResponse_SystemInfoPublic> | undefined;
+    for (const [index, candidate] of candidates.entries()) {
+      const baseurl = candidate.toString().replace(/\/+$/, "");
+      const timeoutMs = index === 0
+        ? SERVER_PROBE_TIMEOUT_MS +
+        (candidates.length - 1) * SERVER_PROBE_FALLBACK_TIMEOUT_MS
+        : SERVER_PROBE_FALLBACK_TIMEOUT_MS;
+      const ping = await this.pingServer(timeoutMs, baseurl);
+      if (!ping.success) {
+        lastError = ping;
+        continue;
+      }
+
+      this.baseurl = baseurl;
+      this.updateHeader();
+      console.log(`connectToURL baseUrl:`, this.baseurl);
+
+      if (!this.isServerSupported(ping.data)) {
+        return logAndReturn("connectToUrl", {
+          success: false,
+          reason: "The server does meat the version requirements",
+        });
+      }
+
+      if (!ping.data.StartupWizardCompleted) {
+        return logAndReturn("connectToUrl", {
+          success: false,
+          reason:
+            "The servers setup appears to be not completed yet. Please Complete the Startup Wizard",
+        });
+      }
+
+      this.serverInfo = ping.data;
+      return logAndReturn("connectToUrl", { success: true });
     }
 
-    return logAndReturn("connectToUrl", { success: true });
+    return logAndReturn(
+      "connectToUrl",
+      lastError ?? {
+        success: false,
+        reason: "The Given URL is invalid",
+      },
+    );
   }
 
-  async getData(route: string): Promise<Result<object>> {
-    if (!this.baseurl) {
+  async getData(
+    route: string,
+    timeoutMs?: number,
+    baseurl = this.baseurl,
+  ): Promise<Result<object>> {
+    if (!baseurl) {
       return {
         success: false,
         reason: "No URL given.",
@@ -93,10 +133,13 @@ class Jellyfin {
 
     return logAndReturn(
       "getData",
-      (await fetch(`${this.baseurl}/${route}`, {
+      (await fetch(`${baseurl}/${route}`, {
         headers: {
           Authorization: this.header ?? "",
         },
+        signal: timeoutMs === undefined
+          ? undefined
+          : AbortSignal.timeout(timeoutMs),
       })
         .then(async (response) => {
           if (response.status != 200) {
@@ -164,8 +207,11 @@ class Jellyfin {
     );
   }
 
-  async pingServer(): Promise<Result<JellyfinResponse_SystemInfoPublic>> {
-    const data = await this.getData("System/Info/Public");
+  async pingServer(
+    timeoutMs?: number,
+    baseurl?: string,
+  ): Promise<Result<JellyfinResponse_SystemInfoPublic>> {
+    const data = await this.getData("System/Info/Public", timeoutMs, baseurl);
     if (!data.success) return data;
 
     // be really sure its a Jellyfin server
@@ -531,6 +577,7 @@ class Jellyfin {
     this.token = undefined;
     this.targetUserToken = undefined;
     this.baseurl = undefined;
+    this.serverInfo = undefined;
     this.user = undefined;
     this.targetUser = undefined;
     this.header = undefined;
@@ -627,8 +674,8 @@ class Jellyfin {
         const value = modifiers.toInt.includes(column)
           ? Number(cell)
           : modifiers.toDate.includes(column)
-          ? new Date(cell.replace(" ", "T") + "Z") //!!! the plugin doesn't return proper ISO strings, so JavaScript assumes local time when parsing
-          : cell;
+            ? new Date(cell.replace(" ", "T") + "Z") //!!! the plugin doesn't return proper ISO strings, so JavaScript assumes local time when parsing
+            : cell;
         // @ts-ignore
         item[column] = value;
       }

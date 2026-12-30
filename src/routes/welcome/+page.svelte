@@ -2,6 +2,8 @@
   import { goto } from "$app/navigation";
   import LogoutIcon from "$lib/components/icons/LogoutIcon.svelte";
   import JellyfinRewindLogo from "$lib/components/JellyfinRewindLogo.svelte";
+  import ServerInfo from "$lib/components/ServerInfo.svelte";
+  import UserAvatar from "$lib/components/UserAvatar.svelte";
   import { playbackReportingInspectionResult, year } from "$lib/globals";
   import jellyfin from "$lib/jellyfin";
   import { PlaybackReportingIssueAction } from "$lib/types";
@@ -9,6 +11,35 @@
   import { onMount } from "svelte";
 
   let loggedIn = $state(false);
+
+  const mainUser = $derived(jellyfin.targetUser ?? jellyfin.user);
+  const secondaryUser = $derived(
+    jellyfin.targetUser &&
+      jellyfin.user &&
+      jellyfin.targetUser.id !== jellyfin.user.id
+      ? jellyfin.user
+      : undefined,
+  );
+  const serverName = $derived(jellyfin.serverInfo?.ServerName || "your server");
+  const accounts = $derived.by(() => {
+    if (!mainUser) return [];
+    const mainAccount = {
+      user: mainUser,
+      token: jellyfin.targetUser
+        ? (jellyfin.targetUserToken ?? jellyfin.token)
+        : jellyfin.token,
+      role: "main account, source for stats",
+    };
+    if (!secondaryUser) return [mainAccount];
+    return [
+      mainAccount,
+      {
+        user: secondaryUser,
+        token: jellyfin.token,
+        role: "admin account",
+      },
+    ];
+  });
 
   onMount(async () => {
     await jellyfin.load();
@@ -45,11 +76,28 @@
   </p>
 
   {#if loggedIn}
-    <p class="mb-4">
-      You are currently logged in to<br />
-      <strong class="font-mono">{jellyfin.baseurl}</strong><br />as<br />
-      <strong>{jellyfin.targetUser?.name ?? jellyfin.user?.name}</strong>.
-    </p>
+    <div class="flex flex-col items-center gap-3">
+      <p>You are currently logged into</p>
+      {#if jellyfin.serverInfo}
+        <ServerInfo serverInfo={jellyfin.serverInfo} inline />
+      {:else}
+        <strong>{serverName}</strong>
+      {/if}
+      <div class="flex flex-col items-center gap-2">
+        {#each accounts as account, index (account.user.id + account.role)}
+          <div
+            class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1"
+          >
+            <span>{index === 0 ? "as" : "and"}</span>
+            <UserAvatar user={account.user} token={account.token} />
+            <strong>{account.user.name}</strong>
+            <span class="text-sm text-gray-400">
+              ({account.role}){#if index === accounts.length - 1}.{/if}
+            </span>
+          </div>
+        {/each}
+      </div>
+    </div>
     <!-- svelte-ignore event_directive_deprecated -->
     <button
       class="px-7 py-3 rounded-2xl text-[1.4rem] bg-[#00A4DC] hover:bg-[#0085B2] text-white font-semibold flex flex-row gap-4 items-center mx-auto"
@@ -74,7 +122,7 @@
         }
       }}
     >
-      Continue as {jellyfin.targetUser?.name ?? jellyfin.user?.name}
+      Continue as {mainUser?.name}
     </button>
 
     <!-- svelte-ignore event_directive_deprecated -->

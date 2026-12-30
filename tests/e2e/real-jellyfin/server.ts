@@ -12,7 +12,7 @@ import {
   deriveExpectations,
   type SeededListen,
 } from "./catalog.ts";
-import { findFfmpeg, writeMediaLibrary } from "./media.ts";
+import { createCoverPng, findFfmpeg, writeMediaLibrary } from "./media.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -409,6 +409,26 @@ export async function startRealJellyfin(): Promise<RealJellyfinServer> {
       password: ALICE_PASSWORD,
       token: aliceAuth.token,
     };
+
+    // Give the main account a profile picture, but leave the admin account
+    // without one so both avatar states are covered.
+    const avatarResponse = await fetch(
+      `${url}/Users/${alice.id}/Images/Primary`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: api.authHeader(admin.token),
+          "Content-Type": "image/png",
+        },
+        body: createCoverPng(2, 128).toString("base64"),
+      },
+    );
+    if (!avatarResponse.ok) {
+      throw new Error(
+        `Uploading alice's profile image failed (${avatarResponse.status}): ${await avatarResponse
+          .text()}`,
+      );
+    }
 
     // Generate the catalog and the media files before creating the library,
     // so the initial scan picks everything up.

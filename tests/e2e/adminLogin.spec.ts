@@ -23,6 +23,14 @@ test.describe("admin login page", () => {
     expect(session.targetUserToken).toBe("user-token");
   });
 
+  test("shows the connected server info", async ({ page }) => {
+    await reachAdminLogin(page);
+    await expect(page.getByText("Test Jellyfin")).toBeVisible();
+    await expect(page.getByText("v10.10.7")).toBeVisible();
+    await expect(page.getByRole("img", { name: "Jellyfin Logo" }))
+      .toBeVisible();
+  });
+
   test("can continue without administrator access", async ({ page }) => {
     await reachAdminLogin(page);
     await page

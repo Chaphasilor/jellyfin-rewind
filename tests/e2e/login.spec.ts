@@ -1,3 +1,4 @@
+import type { BrowserContext } from "@playwright/test";
 import {
   ADMIN_CREDENTIALS,
   ADMIN_TOKEN,
@@ -7,22 +8,172 @@ import {
   test,
   USER_CREDENTIALS,
 } from "./fixtures";
+import type { MockJellyfin } from "./mock-jellyfin/server";
+
+const CORS_HEADERS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-headers": "Authorization, Content-Type",
+};
+
+async function routeAlternateJellyfinOrigins(
+  context: BrowserContext,
+  mock: MockJellyfin,
+  successOrigin: string,
+) {
+  const attempts: string[] = [];
+  await context.route(
+    /^https?:\/\/jellyfin\.test(?::\d+)?\//,
+    async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (
+        request.method() === "GET" && url.pathname === "/System/Info/Public"
+      ) {
+        attempts.push(url.origin);
+      }
+      if (url.origin === successOrigin) {
+        await mock.handle(route);
+        return;
+      }
+      if (request.method() === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: CORS_HEADERS });
+        return;
+      }
+      await route.abort();
+    },
+  );
+  return attempts;
+}
 
 test.describe("login page", () => {
   test("validates the server URL and shows a checkmark once it responds", async ({ page }) => {
     await page.goto("/login");
     const serverInput = page.locator('input[name="serverUrl"]');
     await serverInput.pressSequentially(JELLYFIN_URL);
-    await expect(page.locator("svg.icon-tabler-x")).toBeVisible();
+    await expect(page.locator("svg.animate-spin")).toBeVisible();
     await expect(page.locator("svg.icon-tabler-check")).toBeVisible({
       timeout: 8_000,
     });
   });
 
+  test("validates the server URL when it is autofilled", async ({ page }) => {
+    await page.goto("/login");
+    await page.locator('input[name="serverUrl"]').fill(JELLYFIN_URL);
+    await expect(page.locator("svg.icon-tabler-check")).toBeVisible({
+      timeout: 8_000,
+    });
+    await expect(page.getByText("Test Jellyfin")).toBeVisible();
+  });
+
+  test("shows a loading state while connecting to the server", async ({ page, jellyfinServer }) => {
+    await page.route("**/System/Info/Public", async (route) => {
+      if (route.request().method() === "GET") {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
+      await jellyfinServer.handle(route);
+    });
+    await page.goto("/login");
+    await page.locator('input[name="serverUrl"]').fill(JELLYFIN_URL);
+
+    await expect(page.getByText("Connecting to server...")).toBeVisible({
+      timeout: 5_000,
+    });
+    await expect(page.locator("svg.animate-spin")).toBeVisible();
+    await expect(page.getByText("Test Jellyfin")).toBeVisible({
+      timeout: 8_000,
+    });
+    await expect(page.getByText("Connecting to server...")).toHaveCount(0);
+  });
+
+  test("shows server info once connected", async ({ page }) => {
+    await page.goto("/login");
+    await expect(page.getByText("Test Jellyfin")).toHaveCount(0);
+    await page.locator('input[name="serverUrl"]').pressSequentially(
+      JELLYFIN_URL,
+    );
+    await expect(page.getByText("Test Jellyfin")).toBeVisible({
+      timeout: 8_000,
+    });
+    await expect(page.getByText("v10.10.7")).toBeVisible();
+    await expect(page.getByRole("img", { name: "Jellyfin Logo" }))
+      .toBeVisible();
+  });
+
+  test("does not validate an empty server URL", async ({ page }) => {
+    await page.goto("/login");
+    const serverInput = page.locator('input[name="serverUrl"]');
+    await serverInput.pressSequentially("abc");
+    await serverInput.fill("");
+    await serverInput.blur();
+    await page.waitForTimeout(2600);
+    await page.getByRole("button", { name: "Log In" }).click();
+    await expect(
+      page.getByText("There was an error while connecting to the server."),
+    ).toHaveCount(0);
+    await expect(page.getByText("The Given URL is invalid")).toHaveCount(0);
+  });
+
   test("shows an error for a malformed server URL", async ({ page }) => {
     await page.goto("/login");
-    await submitLogin(page, "admin", "whatever", "not-a-url");
+    await submitLogin(page, "admin", "whatever", "http://");
     await expect(page.getByText("The Given URL is invalid")).toBeVisible();
+  });
+
+  test("falls back to http and default port for host-only server URLs", async ({ page, context, jellyfinServer }) => {
+    jellyfinServer.devices = [];
+    const attempts = await routeAlternateJellyfinOrigins(
+      context,
+      jellyfinServer,
+      "http://jellyfin.test:8096",
+    );
+    await page.goto("/login");
+    await submitLogin(
+      page,
+      ADMIN_CREDENTIALS.username,
+      ADMIN_CREDENTIALS.password,
+      "jellyfin.test",
+    );
+    await expect(page).toHaveURL(/\/importLastYearsReport$/, {
+      timeout: 10_000,
+    });
+    expect(attempts.slice(0, 3)).toEqual([
+      "https://jellyfin.test",
+      "http://jellyfin.test",
+      "http://jellyfin.test:8096",
+    ]);
+    const session = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem("session") ?? "{}")
+    ) as { token?: string; url?: string };
+    expect(session.token).toBe(ADMIN_TOKEN);
+    expect(session.url).toBe("http://jellyfin.test:8096");
+  });
+
+  test("accepts host and port without scheme", async ({ page, context, jellyfinServer }) => {
+    jellyfinServer.devices = [];
+    const attempts = await routeAlternateJellyfinOrigins(
+      context,
+      jellyfinServer,
+      "http://jellyfin.test:8096",
+    );
+    await page.goto("/login");
+    await submitLogin(
+      page,
+      ADMIN_CREDENTIALS.username,
+      ADMIN_CREDENTIALS.password,
+      "jellyfin.test:8096",
+    );
+    await expect(page).toHaveURL(/\/importLastYearsReport$/, {
+      timeout: 10_000,
+    });
+    expect(attempts.slice(0, 2)).toEqual([
+      "https://jellyfin.test:8096",
+      "http://jellyfin.test:8096",
+    ]);
+    const session = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem("session") ?? "{}")
+    ) as { url?: string };
+    expect(session.url).toBe("http://jellyfin.test:8096");
   });
 
   test("shows an error when the server cannot be reached", async ({ page }) => {
