@@ -6,6 +6,7 @@
   import ForwardsArrowIcon from "$lib/components/icons/ForwardsArrowIcon.svelte";
   import JellyfinRewindLogo from "$lib/components/JellyfinRewindLogo.svelte";
   import Modal from "$lib/components/Modal.svelte";
+  import QuickConnect from "$lib/components/QuickConnect.svelte";
   import { playbackReportingInspectionResult } from "$lib/globals";
   import jellyfin from "$lib/jellyfin";
   import { PlaybackReportingIssueAction } from "$lib/types";
@@ -56,6 +57,7 @@
 
   let error: string | undefined = $state(undefined);
   let serverValid: boolean = $state(false);
+  let connectedUrl: string | undefined = $state(undefined);
   let loginValid: boolean = $state(false);
   let connectingToServer = $state(false);
   let loggingIn = $state(false);
@@ -64,6 +66,7 @@
     connectingToServer = true;
     const ping = await jellyfin.connectToURL(serverUrl);
     serverValid = ping.success;
+    connectedUrl = ping.success ? jellyfin.baseurl : undefined;
     connectingToServer = false;
     if (ping.success) {
       error = undefined;
@@ -114,14 +117,20 @@
     // }, 1000);
   }
 
+  function afterLogin() {
+    if (jellyfin.user?.isAdmin) {
+      proceed();
+    } else {
+      goto("/adminLogin");
+    }
+  }
+
   function tryLogIn() {
-    authenticate().then(() => {
-      if (jellyfin.user?.isAdmin) {
-        proceed();
-      } else {
-        goto("/adminLogin");
-      }
-    });
+    authenticate().then(afterLogin);
+  }
+
+  function quickConnectLogin(secret: string) {
+    return jellyfin.quickConnectLogin(secret);
   }
 
   onMount(async () => {
@@ -129,6 +138,7 @@
     if (jellyfin.baseurl) {
       serverUrl = jellyfin.baseurl;
       serverValid = true;
+      connectedUrl = jellyfin.baseurl;
     }
   });
 </script>
@@ -168,6 +178,14 @@
         {/if}
       </span>
     </label>
+
+    {#if connectedUrl}
+      <QuickConnect
+        serverUrl={connectedUrl}
+        authenticate={quickConnectLogin}
+        onAuthenticated={afterLogin}
+      />
+    {/if}
 
     <label for="username" class="relative flex flex-col">
       <small>Username</small>

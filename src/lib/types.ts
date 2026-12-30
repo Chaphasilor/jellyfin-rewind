@@ -37,6 +37,16 @@ export type JellyfinResponse_UsersMe = {
     IsAdministrator: boolean;
   };
 };
+export type JellyfinResponse_QuickConnectResult = {
+  Authenticated: boolean;
+  Secret: string;
+  Code: string;
+  DeviceId: string;
+  DeviceName: string;
+  AppName: string;
+  AppVersion: string;
+  DateAdded: string;
+};
 export type JellyfinTrack = any;
 export type JellyfinAlbum = any;
 export type JellyfinArtist = any;

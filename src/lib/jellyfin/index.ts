@@ -1,5 +1,6 @@
 import { endSql as endExclusiveSql, startSql, year } from "$lib/globals.ts";
 import type {
+  JellyfinResponse_QuickConnectResult,
   JellyfinResponse_SystemInfoPublic,
   JellyfinResponse_UsersAuthenticateByName,
   JellyfinResponse_UsersMe,
@@ -32,6 +33,7 @@ class Jellyfin {
     console.log(`url:`, url);
 
     this.baseurl = url_.data!.toString().replace(/\/+$/, "");
+    this.updateHeader();
     console.log(`connectToURL baseUrl:`, this.baseurl);
 
     const ping = await this.pingServer();
@@ -51,8 +53,6 @@ class Jellyfin {
           "The servers setup appears to be not completed yet. Please Complete the Startup Wizard",
       });
     }
-
-    this.updateHeader();
 
     return logAndReturn("connectToUrl", { success: true });
   }
@@ -187,14 +187,24 @@ class Jellyfin {
     logAndReturn("updateHeader", this.header);
   }
 
-  async userLogin(Username: string, Pw: string): Promise<Result<undefined>> {
-    const auth = (await this.fetchData("Users/AuthenticateByName", {
-      Username,
-      Pw,
-    })) as Result<JellyfinResponse_UsersAuthenticateByName>;
+  private async authenticateWith(
+    route: string,
+    body: object,
+    logId: string,
+    asAdminTarget = false,
+  ): Promise<Result<undefined>> {
+    if (asAdminTarget) {
+      // move existing login to target user
+      this.targetUserToken = this.token;
+      this.targetUser = this.user;
+    }
+
+    const auth = (await this.fetchData(route, body)) as Result<
+      JellyfinResponse_UsersAuthenticateByName
+    >;
 
     if (!auth.success) {
-      return logAndReturn("userLogin", auth);
+      return logAndReturn(logId, auth);
     }
 
     this.token = auth.data.AccessToken;
@@ -208,39 +218,160 @@ class Jellyfin {
     this.updateHeader();
     this.saveToLocalStorage();
 
-    return logAndReturn("userLogin", { success: true });
+    return logAndReturn(logId, { success: true });
+  }
+
+  async userLogin(Username: string, Pw: string): Promise<Result<undefined>> {
+    return this.authenticateWith(
+      "Users/AuthenticateByName",
+      { Username, Pw },
+      "userLogin",
+    );
   }
 
   async adminUserLogin(
     Username: string,
     Pw: string,
   ): Promise<Result<undefined>> {
-    // move existing login to target user
-    this.targetUserToken = this.token;
-    this.targetUser = this.user;
+    return this.authenticateWith(
+      "Users/AuthenticateByName",
+      { Username, Pw },
+      "userLogin",
+      true,
+    );
+  }
 
-    // now login as admin
-    const auth = (await this.fetchData("Users/AuthenticateByName", {
-      Username,
-      Pw,
-    })) as Result<JellyfinResponse_UsersAuthenticateByName>;
+  async quickConnectLogin(secret: string): Promise<Result<undefined>> {
+    return this.authenticateWith(
+      "Users/AuthenticateWithQuickConnect",
+      { Secret: secret },
+      "quickConnectLogin",
+    );
+  }
 
-    if (!auth.success) {
-      return logAndReturn("userLogin", auth);
+  async adminQuickConnectLogin(secret: string): Promise<Result<undefined>> {
+    return this.authenticateWith(
+      "Users/AuthenticateWithQuickConnect",
+      { Secret: secret },
+      "quickConnectLogin",
+      true,
+    );
+  }
+
+  private async quickConnectRequest(
+    route: string,
+    options: { method?: string; body?: object } = {},
+  ): Promise<Result<{ status: number; data: any }>> {
+    if (!this.baseurl) {
+      return { success: false, reason: "No URL given." };
     }
+    try {
+      const response = await fetch(`${this.baseurl}/${route}`, {
+        method: options.method ?? "GET",
+        headers: {
+          Authorization: this.header ?? "",
+          ...(options.body ? { "Content-Type": "application/json" } : {}),
+        },
+        body: options.body ? JSON.stringify(options.body) : undefined,
+      });
+      const text = await response.text();
+      let data: any = text;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        // non-JSON response, keep raw text
+      }
+      return logAndReturn("quickConnectRequest", {
+        success: true,
+        data: { status: response.status, data },
+      });
+    } catch (err) {
+      return logAndReturn("quickConnectRequest", {
+        success: false,
+        reason: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
 
-    this.token = auth.data.AccessToken;
-    this.user = {
-      id: auth.data.User.Id,
-      name: auth.data.User.Name,
-      isAdmin: auth.data.User.Policy.IsAdministrator,
-      PrimaryImageTag: auth.data.User.PrimaryImageTag,
-    };
+  async quickConnectEnabled(): Promise<Result<boolean>> {
+    const response = await this.quickConnectRequest("QuickConnect/Enabled");
+    if (!response.success) {
+      return logAndReturn("quickConnectEnabled", response);
+    }
+    if (response.data.status !== 200) {
+      return logAndReturn("quickConnectEnabled", {
+        success: false,
+        reason:
+          `Server didn't respond with code 200 but instead with ${response.data.status}: ${response.data.data}`,
+      });
+    }
+    return logAndReturn("quickConnectEnabled", {
+      success: true,
+      data: response.data.data === true,
+    });
+  }
 
-    this.updateHeader();
-    this.saveToLocalStorage();
+  async initiateQuickConnect(): Promise<
+    Result<JellyfinResponse_QuickConnectResult>
+  > {
+    // Jellyfin 10.9+ requires POST, older versions only accept GET
+    let response = await this.quickConnectRequest("QuickConnect/Initiate", {
+      method: "POST",
+    });
+    if (!response.success) {
+      return logAndReturn("initiateQuickConnect", response);
+    }
+    if (response.data.status === 405 || response.data.status === 404) {
+      response = await this.quickConnectRequest("QuickConnect/Initiate");
+      if (!response.success) {
+        return logAndReturn("initiateQuickConnect", response);
+      }
+    }
+    if (response.data.status === 401) {
+      return logAndReturn("initiateQuickConnect", {
+        success: false,
+        reason: "Quick Connect is disabled on this server.",
+      });
+    }
+    if (response.data.status !== 200) {
+      return logAndReturn("initiateQuickConnect", {
+        success: false,
+        reason:
+          `Server didn't respond with code 200 but instead with ${response.data.status}: ${response.data.data}`,
+      });
+    }
+    return logAndReturn("initiateQuickConnect", {
+      success: true,
+      data: response.data.data as JellyfinResponse_QuickConnectResult,
+    });
+  }
 
-    return logAndReturn("userLogin", { success: true });
+  async getQuickConnectState(
+    secret: string,
+  ): Promise<Result<JellyfinResponse_QuickConnectResult>> {
+    const response = await this.quickConnectRequest(
+      `QuickConnect/Connect?secret=${encodeURIComponent(secret)}`,
+    );
+    if (!response.success) {
+      return logAndReturn("getQuickConnectState", response);
+    }
+    if (response.data.status === 404) {
+      return logAndReturn("getQuickConnectState", {
+        success: false,
+        reason: "Quick Connect code expired",
+      });
+    }
+    if (response.data.status !== 200) {
+      return logAndReturn("getQuickConnectState", {
+        success: false,
+        reason:
+          `Server didn't respond with code 200 but instead with ${response.data.status}: ${response.data.data}`,
+      });
+    }
+    return logAndReturn("getQuickConnectState", {
+      success: true,
+      data: response.data.data as JellyfinResponse_QuickConnectResult,
+    });
   }
 
   async targetUserTokenLogin(token: string): Promise<Result<undefined>> {

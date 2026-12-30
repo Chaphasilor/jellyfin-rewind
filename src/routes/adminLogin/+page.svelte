@@ -4,6 +4,7 @@
   import ForwardsArrowIcon from "$lib/components/icons/ForwardsArrowIcon.svelte";
   import JellyfinRewindLogo from "$lib/components/JellyfinRewindLogo.svelte";
   import Modal from "$lib/components/Modal.svelte";
+  import QuickConnect from "$lib/components/QuickConnect.svelte";
   import { playbackReportingInspectionResult } from "$lib/globals";
   import jellyfin from "$lib/jellyfin";
   import { PlaybackReportingIssueAction } from "$lib/types";
@@ -46,6 +47,7 @@
 
   let error: string | undefined = $state(undefined);
   let serverValid: boolean = $state(false);
+  let connectedUrl: string | undefined = $state(undefined);
   let loginValid: boolean = $state(false);
   let connectingToServer = $state(false);
   let loggingIn = $state(false);
@@ -54,6 +56,7 @@
     connectingToServer = true;
     const ping = await jellyfin.connectToURL(serverUrl);
     serverValid = ping.success;
+    connectedUrl = ping.success ? jellyfin.baseurl : undefined;
     connectingToServer = false;
     if (ping.success) {
       error = undefined;
@@ -109,11 +112,16 @@
     });
   }
 
+  function quickConnectLogin(secret: string) {
+    return jellyfin.adminQuickConnectLogin(secret);
+  }
+
   onMount(async () => {
     await jellyfin.load();
     if (jellyfin.baseurl) {
       serverUrl = jellyfin.baseurl;
       serverValid = true;
+      connectedUrl = jellyfin.baseurl;
     }
   });
 </script>
@@ -140,6 +148,15 @@
     </p>
   </div>
   <form class="form px-3" on:submit={tryLogIn}>
+    {#if connectedUrl}
+      <QuickConnect
+        serverUrl={connectedUrl}
+        authenticate={quickConnectLogin}
+        onAuthenticated={proceed}
+        showFinampLink={!jellyfin.lastLoginUsedQuickConnect}
+      />
+    {/if}
+
     <label for="username" class="relative flex flex-col">
       <small>Admin Username</small>
       <input
