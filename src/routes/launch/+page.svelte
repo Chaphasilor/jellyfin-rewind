@@ -26,25 +26,7 @@
     <p>Click the button below to start exploring and reliving.</p>
   </div>
 
-  <div class="info mt-8 text-start flex flex-col gap-2">
-    <h4 class="text-xl font-semibold">Before You Launch...</h4>
-    <p>
-      This year we've completely re-made Jellyfin Rewind from scratch, to make
-      it more maintainable for the future.
-    </p>
-    <p>
-      Like always, we barely finished it in time, so there might be more bugs
-      than usual.
-    </p>
-    <p>
-      If you find any bugs, please let us know over on <a
-        class="text-[#00A4DC] font-bold underline hover:text-[#0085B2]"
-        href="https://github.com/Chaphasilor/jellyfin-rewind/issues"
-        target="_blank"
-      >our GitHub repo</a>!
-    </p>
-    <!--TODO fix mobile/touchpad For the best Experience we also recommend checking out your Rewind on a PC or Laptop. -->
-  </div>
+  <!--TODO fix mobile/touchpad For the best Experience we also recommend checking out your Rewind on a PC or Laptop. -->
 
   <button
     class="px-7 py-3 rounded-2xl text-[1.4rem] bg-[#00A4DC] hover:bg-[#0085B2] disabled:bg-[#00A4DC]/30 text-white font-semibold mt-12 flex flex-row gap-4 items-center mx-auto"
