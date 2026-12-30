@@ -25,18 +25,23 @@
       to Jellyfin Rewind <span class="font-bold text-[#00A4DC]">{year}</span>!
     </h2>
   </div>
+  <p>
+    This is your look back at the music you listened to this year in Jellyfin.
+  </p>
   <p class="mb-8">
-    Just follow the guide to log into your server, but don't worry all the
-    communication stays between your server and your browser.<br />
+    To get started, log in to your server using the button below. But don't
+    worry, <b>all communication stays between this device and your server</b>.
+    No login or media information is ever sent anywhere else!<br />
     <br />
-    If you are paranoid (as you generally should be), feel free to monitor the
-    network traffic in the devtools or even checkout the
+    And don't take our word for it,<br /> feel free to
     <a
       class="text-[#00A4DC] underline hover:text-[#0085B2]"
-      href="https://github.com/Chaphasilor/jellyfin-rewind/issues"
+      href="https://github.com/Chaphasilor/jellyfin-rewind/"
       target="_blank"
       on:click|stopPropagation={() => {}}
-    >code on GitHub</a>!
+    >
+      check out the source code on GitHub
+    </a>, where you can even self-host this project!
   </p>
 
   {#if loggedIn}
