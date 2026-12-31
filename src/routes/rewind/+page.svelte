@@ -161,44 +161,134 @@
     },
   ];
 
-  let lastScrollTime = 0;
-  const DEBOUNCE_DELAY = 0;
+  const WHEEL_THRESHOLD = 20;
+  const WHEEL_IDLE_MS = 120;
+  let wheelDelta = 0;
+  let wheelLocked = false;
+  let wheelIdleTimer: ReturnType<typeof setTimeout> | undefined;
+
+  let suppressClickUntil = 0;
 
   // Touch gesture handling
-  let touchStartY = 0;
-  let touchStartX = 0;
-  let touchStartTime = 0;
   const SWIPE_THRESHOLD = 50; // minimum distance for a swipe
-  const SWIPE_MAX_TIME = 500; // maximum time for a swipe gesture
+  const SWIPE_DIRECTION_THRESHOLD = 10; // movement needed to lock the gesture axis
   const SWIPE_MAX_HORIZONTAL_DRIFT = 100; // maximum horizontal movement allowed
 
+  type GestureState = "pending" | "swiping" | "scrolling";
+  let activeTouchId: number | null = null;
+  let gestureState: GestureState = "pending";
+  let touchStartY = 0;
+  let touchStartX = 0;
+
+  function canScrollInDirection(
+    target: EventTarget | null,
+    direction: number,
+  ): boolean {
+    let element = target instanceof Element
+      ? (target as HTMLElement)
+      : null;
+    while (
+      element &&
+      element !== document.body &&
+      element !== document.documentElement
+    ) {
+      const style = getComputedStyle(element);
+      if (
+        /(auto|scroll)/.test(style.overflowY) &&
+        element.scrollHeight > element.clientHeight
+      ) {
+        if (direction > 0) {
+          if (
+            element.scrollTop + element.clientHeight <
+              element.scrollHeight - 1
+          ) {
+            return true;
+          }
+        } else if (direction < 0 && element.scrollTop > 0) {
+          return true;
+        }
+      }
+      element = element.parentElement;
+    }
+    return false;
+  }
+
+  function resetTouchGesture() {
+    activeTouchId = null;
+    gestureState = "pending";
+  }
+
   function handleTouchStart(event: TouchEvent) {
-    touchStartY = event.touches[0].clientY;
-    touchStartX = event.touches[0].clientX;
-    touchStartTime = Date.now();
+    if (event.touches.length !== 1) {
+      resetTouchGesture();
+      return;
+    }
+    const touch = event.touches[0];
+    activeTouchId = touch.identifier;
+    touchStartX = touch.clientX;
+    touchStartY = touch.clientY;
+    gestureState = "pending";
   }
 
   function handleTouchMove(event: TouchEvent) {
-    // Prevent default scrolling behavior during swipe
-    event.preventDefault();
+    if (activeTouchId === null) return;
+    if (event.touches.length !== 1) {
+      gestureState = "scrolling";
+      return;
+    }
+    const touch = Array.from(event.touches).find(
+      (t) => t.identifier === activeTouchId,
+    );
+    if (!touch) return;
+
+    const deltaX = touch.clientX - touchStartX;
+    const deltaY = touch.clientY - touchStartY;
+
+    if (gestureState === "pending") {
+      if (
+        Math.max(Math.abs(deltaX), Math.abs(deltaY)) <
+          SWIPE_DIRECTION_THRESHOLD
+      ) {
+        return;
+      }
+      if (Math.abs(deltaY) > Math.abs(deltaX)) {
+        // Swiping up scrolls the content down and vice versa
+        if (canScrollInDirection(event.target, -deltaY)) {
+          gestureState = "scrolling";
+          return;
+        }
+        gestureState = "swiping";
+      } else {
+        gestureState = "scrolling";
+        return;
+      }
+    }
+
+    if (gestureState === "swiping") {
+      event.preventDefault();
+    }
   }
 
   function handleTouchEnd(event: TouchEvent) {
-    const touchEndY = event.changedTouches[0].clientY;
-    const touchEndX = event.changedTouches[0].clientX;
-    const touchEndTime = Date.now();
+    if (activeTouchId === null) return;
+    const touch = Array.from(event.changedTouches).find(
+      (t) => t.identifier === activeTouchId,
+    );
+    if (!touch) return;
 
-    const deltaY = touchStartY - touchEndY;
-    const deltaX = Math.abs(touchStartX - touchEndX);
-    const deltaTime = touchEndTime - touchStartTime;
+    const state = gestureState;
+    const deltaY = touch.clientY - touchStartY;
+    const deltaX = Math.abs(touch.clientX - touchStartX);
+    resetTouchGesture();
 
-    // Check if it's a valid swipe gesture (vertical, within time limit, minimal horizontal drift)
+    if (state === "scrolling" || event.touches.length > 0) return;
+
     if (
-      deltaTime < SWIPE_MAX_TIME &&
       Math.abs(deltaY) > SWIPE_THRESHOLD &&
       deltaX < SWIPE_MAX_HORIZONTAL_DRIFT
     ) {
-      if (deltaY > 0) {
+      suppressClickUntil = Date.now() + 500;
+      if (deltaY < 0) {
         // Swiped up - go to next feature
         nextFeature();
       } else {
@@ -208,7 +298,12 @@
     }
   }
 
+  function handleTouchCancel() {
+    resetTouchGesture();
+  }
+
   function handleClick(event: MouseEvent) {
+    if (Date.now() < suppressClickUntil) return;
     if (event.clientY < window.innerHeight / 3) {
       prevFeature();
     } else {
@@ -216,14 +311,40 @@
     }
   }
 
-  function handleWheel(event: WheelEvent) {
-    const now = Date.now();
-    if (now - lastScrollTime < DEBOUNCE_DELAY) return;
-    lastScrollTime = now;
+  function resetWheelGesture() {
+    wheelDelta = 0;
+    wheelLocked = false;
+  }
 
-    if (event.deltaY > 0) {
+  function handleWheel(event: WheelEvent) {
+    if (event.ctrlKey) return;
+    if (
+      event.deltaY === 0 ||
+      Math.abs(event.deltaY) <= Math.abs(event.deltaX)
+    ) {
+      return;
+    }
+
+    clearTimeout(wheelIdleTimer);
+    wheelIdleTimer = setTimeout(resetWheelGesture, WHEEL_IDLE_MS);
+
+    if (canScrollInDirection(event.target, event.deltaY)) {
+      wheelDelta = 0;
+      return;
+    }
+
+    if (wheelLocked) return;
+
+    wheelDelta += event.deltaY;
+    if (Math.abs(wheelDelta) < WHEEL_THRESHOLD) return;
+
+    const direction = wheelDelta;
+    wheelDelta = 0;
+    wheelLocked = true;
+
+    if (direction > 0) {
       nextFeature();
-    } else if (event.deltaY < 0) {
+    } else {
       prevFeature();
     }
   }
@@ -481,16 +602,28 @@
   }
 
   let soundMuted = $state(false);
+
+  onMount(() => {
+    const root = document.documentElement;
+    root.classList.add("hideScrollbar", "disableOverscroll");
+    return () => {
+      clearTimeout(wheelIdleTimer);
+      root.classList.remove("hideScrollbar", "disableOverscroll");
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    };
+  });
 </script>
 
-<svelte:body class:noScrollBar={true} />
 <svelte:document
   on:click={handleClick}
   on:wheel={handleWheel}
   on:touchstart={handleTouchStart}
-  on:touchmove|passive={handleTouchMove}
+  on:touchmove={handleTouchMove}
   on:touchend={handleTouchEnd}
-  on:scroll|preventDefault
+  on:touchcancel={handleTouchCancel}
+  on:fullscreenchange={scrollToActive}
 />
 <svelte:window
   on:resize={scrollToActive}
@@ -503,7 +636,10 @@
   index: number,
   Feature: Component<FeatureProps, FeatureEvents>,
 )}
-  <div class="relative h-screen" id="feature-{index}">
+  <div
+    class="relative h-dvh overflow-x-hidden overflow-y-auto overscroll-contain hideScrollbar"
+    id="feature-{index}"
+  >
     <Feature
       bind:this={featureInstances[index]}
       {informationSource}
@@ -533,10 +669,10 @@
 <audio id="audio-player-1" loop></audio>
 <audio id="audio-player-2" loop></audio>
 
-<div id="volumeToggle" class="fixed top-0 right-0 z-10 px-6 py-5">
+<div id="volumeToggle" class="fixed top-0 right-0 z-10 px-4 py-3">
   <!-- svelte-ignore event_directive_deprecated -->
   <button
-    class="px-1 z-[150]"
+    class="p-2 z-[150] flex items-center justify-center rounded-xl touch-manipulation active:bg-white/10"
     on:click|stopPropagation={() => {
       soundMuted ? resumePlayback() : pausePlayback();
       soundMuted = !soundMuted;

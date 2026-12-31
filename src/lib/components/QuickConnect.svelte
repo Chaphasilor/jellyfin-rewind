@@ -180,7 +180,7 @@
       <p class="font-medium text-gray-400">Use Quick Connect code</p>
       <button
         type="button"
-        class="font-mono text-3xl font-bold tracking-[0.3em] pl-[0.3em] px-4 py-2 rounded-xl border-2 border-[#00A4DC] hover:bg-[#0085B2] text-gray-200 hover:text-white transition-colors"
+        class="font-mono text-3xl font-bold tracking-[0.3em] pl-[calc(1rem_+_0.3em)] pr-4 py-2 rounded-xl border-2 border-[#00A4DC] hover:bg-[#0085B2] text-gray-200 hover:text-white transition-colors"
         title="Copy code"
         onclick={copyCode}
       >
