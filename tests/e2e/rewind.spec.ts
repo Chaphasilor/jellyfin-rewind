@@ -239,6 +239,15 @@ test.describe("rewind", () => {
     await expect(volumeToggle.locator("svg.icon-tabler-volume")).toBeVisible();
   });
 
+  test("closes the rewind with the toolbar button", async ({ page, jellyfinServer }) => {
+    await reachRewind(page, jellyfinServer);
+    await nextSlide(page, "feature-2");
+
+    await page.locator("#closeRewind button").click();
+    await expect(page).toHaveURL(/\/welcome$/);
+    await waitForPageTransition(page);
+  });
+
   test("downloads the generated report from the outro", async ({ page, jellyfinServer }) => {
     await reachRewind(page, jellyfinServer);
     await advanceToFeature(page, "feature-17");

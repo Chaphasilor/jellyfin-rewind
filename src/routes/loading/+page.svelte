@@ -15,6 +15,8 @@
   import JellyfinRewindLogo from "$lib/components/JellyfinRewindLogo.svelte";
   import jellyfin from "$lib/jellyfin";
   import type { JellyfinResponse_SystemInfoPublic } from "$lib/types";
+  import { slide } from "svelte/transition";
+  import { cubicOut } from "svelte/easing";
 
   let error: string | undefined = $state(undefined);
 
@@ -22,6 +24,19 @@
 
   const { current: downloadingCurrent, max: downloadingMax } =
     downloadingProgress;
+
+  function waitForMinimumDisplayTime(shownAt: number, minimumMs: number) {
+    const remaining = minimumMs - (Date.now() - shownAt);
+    return remaining > 0
+      ? new Promise((resolve) => setTimeout(resolve, remaining))
+      : Promise.resolve();
+  }
+
+  function nextPaint() {
+    return new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
+  }
 
   onMount(async () => {
     console.log(`loading jellyfin:`, jellyfin);
@@ -32,22 +47,38 @@
     }
 
     console.log(`processing`);
-    processing().then(async (result) => {
-      if (result.success) {
-        processingResult.set(result.data);
-        const conversionResult = await processingResultToRewindReport(
-          $processingResult,
-        );
-        if (conversionResult.success) {
-          rewindReport.set(conversionResult.data);
-          console.log(`$rewindReport:`, $rewindReport);
-        }
-        goto("/launch");
-      } else {
+    try {
+      const result = await processing();
+      if (!result.success) {
         console.error("Failed to process", result.reason);
         error = result.reason;
+        return;
       }
-    });
+      processingResult.set(result.data);
+
+      // The last step starts as soon as the pipeline above finishes, so let the
+      // browser paint it before the (blocking) report generation begins.
+      // Otherwise it is already on the launch page before it could ever show up.
+      const generatingShownAt = Date.now();
+      await nextPaint();
+      const conversionResult = await processingResultToRewindReport(result.data);
+      if (!conversionResult.success) {
+        console.error("Failed to convert", conversionResult.reason);
+        error = conversionResult.reason;
+        return;
+      }
+      rewindReport.set(conversionResult.data);
+
+      // keep the spinner readable, then let the checkmark settle before leaving
+      await waitForMinimumDisplayTime(generatingShownAt, 700);
+      await generatingProgress.next();
+      await new Promise((resolve) => setTimeout(resolve, 400));
+
+      goto("/launch");
+    } catch (err) {
+      console.error("Failed to process", err);
+      error = `${err}`;
+    }
 
     // give the user some feedback after waiting for a bit
     setTimeout(() => {
@@ -73,12 +104,15 @@
 
     <Loading progress={processingListensProgress} />
 
-    <Loading progress={generatingProgress} />
+    <Loading progress={generatingProgress} indeterminate />
 
-    {#if       $downloadingCurrent < $downloadingMax &&
+    {#if $downloadingCurrent < $downloadingMax &&
         serverInfo?.Version?.includes?.("10.11.") &&
         Number(serverInfo?.Version?.split(".").at(-1)) < 6}
-      <div class="info flex flex-col gap-2 text-sm text-balance">
+      <div
+        class="info flex flex-col gap-2 text-sm text-balance"
+        transition:slide={{ duration: 350, easing: cubicOut }}
+      >
         <span>You're using Jellyfin {serverInfo.Version}</span>
         <span>Depending on your library size, loading the data may take several
           <b class="font-bold text-orange-500!">minutes</b>, due to degraded
@@ -92,7 +126,10 @@
   </div>
 
   {#if error}
-    <div class="warning mb-4">
+    <div
+      class="warning mb-4"
+      transition:slide={{ duration: 300, easing: cubicOut }}
+    >
       <div
         class="flex flex-col items-start gap-1 text-base font-medium leading-6 text-red-100 w-5/6 mx-auto"
       >

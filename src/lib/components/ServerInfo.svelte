@@ -10,7 +10,7 @@
 
   const containerClass = $derived(
     inline
-      ? "inline-flex w-auto gap-2 px-2 py-1 align-middle"
+      ? "inline-flex w-80 max-w-full gap-2 px-3 py-1.5 align-middle"
       : "flex w-full gap-3 px-4 py-2",
   );
   const iconClass = $derived(inline ? "size-6" : "size-9");
@@ -25,8 +25,11 @@
     alt="Jellyfin Logo"
     class="shrink-0 {iconClass}"
   />
-  <div class="flex min-w-0 flex-col">
-    <span class="truncate font-semibold text-gray-100">
+  <div class="flex min-w-0 flex-1 flex-col">
+    <span
+      class="truncate font-semibold text-gray-100"
+      title={serverInfo.ServerName || "Jellyfin Server"}
+    >
       {serverInfo.ServerName || "Jellyfin Server"}
     </span>
     <span class="text-xs text-gray-400">v{version}</span>

@@ -180,10 +180,10 @@
         </a>.
       </p>
       <p>
-        So, please treat all of this information with a grain of salt. You can
-        take a look at the Jellyfin Rewind settings in order to choose which
-        data will be used, but any information that needs to be interpolated
-        will have a negative influence on the quality of these stats.
+        So, please treat all of this information with a grain of salt. Where
+        possible, the most reliable data source is picked automatically, but any
+        information that needs to be interpolated will have a negative influence
+        on the quality of these stats.
       </p>
       <p>
         One of the best ways to get a reliable baseline to compare against is to

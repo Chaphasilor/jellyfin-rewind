@@ -51,7 +51,7 @@ test.describe("login page", () => {
     await page.goto("/login");
     const serverInput = page.locator('input[name="serverUrl"]');
     await serverInput.pressSequentially(JELLYFIN_URL);
-    await expect(page.locator("svg.animate-spin")).toBeVisible();
+    await expect(page.locator(".animate-spin")).toBeVisible();
     await expect(page.locator("svg.icon-tabler-check")).toBeVisible({
       timeout: 8_000,
     });
@@ -92,7 +92,7 @@ test.describe("login page", () => {
     await serverInput.blur();
 
     await expect(page.getByText("Connecting to server...")).toHaveCount(0);
-    await expect(page.locator("svg.animate-spin")).toHaveCount(0);
+    await expect(page.locator(".animate-spin")).toHaveCount(0);
     await expect(serverInput).toHaveValue("jellyfin.test");
   });
 
@@ -109,7 +109,7 @@ test.describe("login page", () => {
     await expect(page.getByText("Connecting to server...")).toBeVisible({
       timeout: 5_000,
     });
-    await expect(page.locator("svg.animate-spin")).toBeVisible();
+    await expect(page.locator(".animate-spin")).toBeVisible();
     await expect(page.getByText("Test Jellyfin")).toBeVisible({
       timeout: 8_000,
     });

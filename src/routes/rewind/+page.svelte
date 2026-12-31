@@ -28,6 +28,8 @@
   import JellyfinSourceDisclaimer from "./features/JellyfinSourceDisclaimer.svelte";
   import MuteVolumeIcon from "$lib/components/icons/MuteVolumeIcon.svelte";
   import OnVolumeIcon from "$lib/components/icons/OnVolumeIcon.svelte";
+  import CloseIcon from "$lib/components/icons/CloseIcon.svelte";
+  import { reset } from "$lib/jellyfin/queries/local/processing/functions";
 
   if (!$rewindReport?.jellyfinRewindReport) {
     console.warn(`No $rewindReport found, redirecting to /welcome...`);
@@ -411,6 +413,12 @@
     scrollToActive();
   }
 
+  async function closeRewind() {
+    pausePlayback();
+    await reset();
+    goto("/welcome");
+  }
+
   // fade between two tracks over 1000ms
   async function fadeToNextTrack(trackInfo: { id: any }) {
     const player1: HTMLAudioElement | null = document.querySelector(
@@ -675,22 +683,37 @@
 <audio id="audio-player-1" loop></audio>
 <audio id="audio-player-2" loop></audio>
 
-<div id="volumeToggle" class="fixed top-0 right-0 z-10 px-4 py-3">
-  <!-- svelte-ignore event_directive_deprecated -->
-  <button
-    class="p-2 z-[150] flex items-center justify-center rounded-xl touch-manipulation active:bg-white/10"
-    on:click|stopPropagation={() => {
-      soundMuted ? resumePlayback() : pausePlayback();
-      soundMuted = !soundMuted;
-    }}
-    type="button"
-  >
-    {#if soundMuted}
-      <MuteVolumeIcon />
-    {:else}
-      <OnVolumeIcon />
-    {/if}
-  </button>
+<div class="fixed top-0 right-0 z-10 px-4 py-3">
+  <div id="volumeToggle">
+    <!-- svelte-ignore event_directive_deprecated -->
+    <button
+      class="p-2 z-[150] flex items-center justify-center rounded-xl touch-manipulation active:bg-white/10"
+      on:click|stopPropagation={() => {
+        soundMuted ? resumePlayback() : pausePlayback();
+        soundMuted = !soundMuted;
+      }}
+      type="button"
+    >
+      {#if soundMuted}
+        <MuteVolumeIcon />
+      {:else}
+        <OnVolumeIcon />
+      {/if}
+    </button>
+  </div>
+</div>
+<div class="fixed top-0 left-0 z-10 px-4 py-3">
+  <div id="closeRewind">
+    <!-- svelte-ignore event_directive_deprecated -->
+    <button
+      class="p-2 z-[150] flex items-center justify-center rounded-xl text-white touch-manipulation active:bg-white/10"
+      on:click|stopPropagation={closeRewind}
+      title="Close rewind"
+      type="button"
+    >
+      <CloseIcon />
+    </button>
+  </div>
 </div>
 
 <style lang="scss">

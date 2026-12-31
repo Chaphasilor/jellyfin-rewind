@@ -36,9 +36,8 @@
               display: false,
             },
           },
-          responsive: false,
+          responsive: true,
           maintainAspectRatio: false,
-          aspectRatio: 2 / 3,
           backgroundColor: `#ffffff`,
           animation: {
             duration: 2000,
@@ -53,6 +52,9 @@
                 width: 3,
                 color: `#002633`,
               },
+              ticks: {
+                color: `rgba(217, 233, 246, 0.8)`,
+              },
             },
             y: {
               beginAtZero: true,
@@ -62,6 +64,9 @@
               border: {
                 width: 3,
                 color: `#002633`,
+              },
+              ticks: {
+                color: `rgba(217, 233, 246, 0.8)`,
               },
             },
           },
@@ -161,7 +166,7 @@
   });
 </script>
 
-<div class="relative h-dvh text-center pt-10">
+<div class="relative flex h-dvh flex-col text-center pt-10">
   <h2 class="text-2xl font-medium mt-5">
     Your Total Playtime{#if informationSource !== "playbackReport"}
       <!-- svelte-ignore event_directive_deprecated -->
@@ -233,23 +238,19 @@
     </div>
   </div>
 
-  <div class="absolute w-full bottom-25 py-4">
-    <div class="w-full flex flex-row justify-center">
-      <canvas
-        id="playtime-by-month-chart"
-        class={extraFeatures().totalPlaytimeGraph
-          ? `h-full`
-          : `h-fullopacity-30`}
-      ></canvas>
-      {#if extraFeatures().totalPlaytimeGraph}
-        <br />
-      {:else}
-        <Unavailable bind:this={unavailableOverlay}>
-          <UnavailableReasonPlaybackReporting
-            closeModal={() => unavailableOverlay.closeModal()}
-          />
-        </Unavailable>
-      {/if}
-    </div>
+  <div class="relative mt-4 min-h-0 w-full flex-1 px-2 pb-4">
+    <canvas
+      id="playtime-by-month-chart"
+      class={extraFeatures().totalPlaytimeGraph
+        ? `opacity-100`
+        : `opacity-30`}
+    ></canvas>
+    {#if !extraFeatures().totalPlaytimeGraph}
+      <Unavailable bind:this={unavailableOverlay}>
+        <UnavailableReasonPlaybackReporting
+          closeModal={() => unavailableOverlay.closeModal()}
+        />
+      </Unavailable>
+    {/if}
   </div>
 </div>

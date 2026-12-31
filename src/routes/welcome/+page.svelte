@@ -47,32 +47,22 @@
   });
 </script>
 
-<div class="max-w-xl mx-auto p-6 text-center flex flex-col items-center gap-8">
-  <JellyfinRewindLogo />
-
+<div
+  class="max-w-xl mx-auto p-6 text-balance text-center flex flex-col items-center gap-6"
+>
   <div class="flex flex-col items-center gap-2">
-    <h1 class="text-4xl font-semibold">Welcome!</h1>
-    <h2 class="text-2xl font-medium">
-      to Jellyfin Rewind <span class="font-bold text-[#00A4DC]">{year}</span>!
+    <h1 class="text-xl font-semibold">Welcome to</h1>
+    <JellyfinRewindLogo />
+    <h2 class="text-3xl font-medium">
+      <b>{year}</b>
     </h2>
   </div>
   <p>
     This is your look back at the music you listened to this year in Jellyfin.
   </p>
-  <p class="mb-8">
-    To get started, log in to your server using the button below. But don't
-    worry, <b>all communication stays between this device and your server</b>.
-    No login or media information is ever sent anywhere else!<br />
-    <br />
-    And don't take our word for it,<br /> feel free to
-    <a
-      class="text-[#00A4DC] underline hover:text-[#0085B2]"
-      href="https://github.com/Chaphasilor/jellyfin-rewind/"
-      target="_blank"
-      on:click|stopPropagation={() => {}}
-    >
-      check out the source code on GitHub
-    </a>, where you can even self-host this project!
+  <p class="mb-4">
+    To get started, log in to your server using the button below.<br />
+    <b>All communication stays between this device and your server </b>.
   </p>
 
   {#if loggedIn}
