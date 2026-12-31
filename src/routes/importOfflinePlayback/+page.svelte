@@ -29,7 +29,7 @@
   <div
     class="flex flex-col gap-4 text-lg font-medium leading-6 text-gray-400 mt-4 w-full mx-auto text-balance text-center"
   >
-    <p class="">Are you using Finamp's beta version to listen to music?</p>
+    <p class="">Are you using Finamp to listen to music?</p>
     <p class="">
       Finamp keeps track of your playback history even when you're not connected
       to your server, and you can import that history so it's considered for

@@ -106,7 +106,9 @@
 
   let lastKeyPress = 0;
   let lastScheduledUrl = "";
+  let serverInputDirty = false;
   function handleServerInput() {
+    serverInputDirty = true;
     lastKeyPress = Date.now();
     const trimmedUrl = serverUrl.trim();
     if (!trimmedUrl) {
@@ -154,7 +156,7 @@
 
   onMount(async () => {
     await jellyfin.load();
-    if (jellyfin.baseurl) {
+    if (!serverInputDirty && !serverUrl.trim() && jellyfin.baseurl) {
       serverUrl = jellyfin.baseurl;
       serverValid = true;
       connectedUrl = jellyfin.baseurl;

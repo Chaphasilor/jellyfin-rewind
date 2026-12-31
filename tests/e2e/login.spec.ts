@@ -66,6 +66,36 @@ test.describe("login page", () => {
     await expect(page.getByText("Test Jellyfin")).toBeVisible();
   });
 
+  test("does not re-check when session restore finishes after editing the URL", async ({ page, jellyfinServer }) => {
+    await page.addInitScript(
+      (session) => {
+        window.localStorage.setItem("session", JSON.stringify(session));
+      },
+      { token: ADMIN_TOKEN, url: JELLYFIN_URL },
+    );
+    let userMeRequests = 0;
+    await page.route("**/Users/Me", async (route) => {
+      userMeRequests += 1;
+      if (userMeRequests === 1) {
+        await new Promise((resolve) => setTimeout(resolve, 3_000));
+      }
+      await jellyfinServer.handle(route);
+    });
+
+    await page.goto("/login");
+    const serverInput = page.locator('input[name="serverUrl"]');
+    await serverInput.fill("jellyfin.test");
+    await expect(page.getByText("Test Jellyfin")).toBeVisible({
+      timeout: 8_000,
+    });
+    await page.waitForTimeout(1_200);
+    await serverInput.blur();
+
+    await expect(page.getByText("Connecting to server...")).toHaveCount(0);
+    await expect(page.locator("svg.animate-spin")).toHaveCount(0);
+    await expect(serverInput).toHaveValue("jellyfin.test");
+  });
+
   test("shows a loading state while connecting to the server", async ({ page, jellyfinServer }) => {
     await page.route("**/System/Info/Public", async (route) => {
       if (route.request().method() === "GET") {

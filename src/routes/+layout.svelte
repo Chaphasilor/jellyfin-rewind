@@ -1,12 +1,88 @@
 <script lang="ts">
   import { page } from "$app/state";
-  import { isAccuracyDisclaimerOpen, year } from "$lib/globals";
+  import {
+    isAccuracyDisclaimerOpen,
+    playbackReportingInspectionResult,
+    year,
+  } from "$lib/globals";
   import Modal from "$lib/components/Modal.svelte";
   import PageTransition from "$lib/components/PageTransition.svelte";
+  import { PlaybackReportingIssueAction } from "$lib/types";
+  import { checkPlaybackReportingSetup } from "$lib/utility/jellyfin-helper";
   import "./global.css";
   import "./global.scss";
   import { onMount } from "svelte";
   import jellyfin from "$lib/jellyfin";
+
+  let checkingPlaybackReporting = $state(false);
+  let playbackReportingCheckDone = $state(false);
+
+  const isAdmin = $derived(!!jellyfin.user?.isAdmin);
+  const playbackReportingIssue = $derived(
+    $playbackReportingInspectionResult?.issue,
+  );
+  const playbackReportingMessage = $derived.by(() => {
+    const result = $playbackReportingInspectionResult;
+    if (result?.issue === undefined) {
+      return checkingPlaybackReporting || !playbackReportingCheckDone
+        ? "Checking Playback Reporting..."
+        : "Playback Reporting could not be checked.";
+    }
+    switch (result.issue) {
+      case PlaybackReportingIssueAction.INSTALL_PLUGIN:
+        return "The Playback Reporting plugin isn't installed yet. Install it in Jellyfin for more detailed stats.";
+      case PlaybackReportingIssueAction.ENABLE_PLUGIN:
+        return "The Playback Reporting plugin is installed but disabled. Enable it to improve your stats.";
+      case PlaybackReportingIssueAction.RESTART_SERVER:
+        return "Restart Jellyfin to finish activating the Playback Reporting plugin.";
+      case PlaybackReportingIssueAction.UPDATE_PLUGIN:
+        return "The Playback Reporting plugin is outdated. Update it to improve your stats.";
+      case PlaybackReportingIssueAction.RETENTION_SHORT:
+        return `Playback Reporting only keeps ${
+          result.setup?.settings?.retentionInterval ?? 3
+        } months of history. Change the retention to at least 2 years.`;
+      case PlaybackReportingIssueAction.USER_IGNORED:
+        return "Your account is ignored by Playback Reporting. Remove it from the ignored users in the settings.";
+      case PlaybackReportingIssueAction.CONFIGURED_CORRECTLY:
+        return "Playback Reporting is installed and configured correctly, so your report can use detailed playback data.";
+      default:
+        return "Playback Reporting could not be checked.";
+    }
+  });
+  const showPluginsPageCta = $derived(
+    playbackReportingIssue === PlaybackReportingIssueAction.INSTALL_PLUGIN ||
+      playbackReportingIssue === PlaybackReportingIssueAction.ENABLE_PLUGIN ||
+      playbackReportingIssue === PlaybackReportingIssueAction.RESTART_SERVER ||
+      playbackReportingIssue === PlaybackReportingIssueAction.UPDATE_PLUGIN,
+  );
+  const showSettingsCta = $derived(
+    playbackReportingIssue === PlaybackReportingIssueAction.RETENTION_SHORT ||
+      playbackReportingIssue === PlaybackReportingIssueAction.USER_IGNORED,
+  );
+
+  $effect(() => {
+    if (
+      !$isAccuracyDisclaimerOpen ||
+      !isAdmin ||
+      playbackReportingIssue !== undefined ||
+      checkingPlaybackReporting ||
+      playbackReportingCheckDone
+    ) {
+      return;
+    }
+    checkingPlaybackReporting = true;
+    checkPlaybackReportingSetup()
+      .then((result) => {
+        playbackReportingInspectionResult.set(result);
+      })
+      .catch((err) => {
+        console.error(`Failed to check Playback Reporting setup:`, err);
+      })
+      .finally(() => {
+        checkingPlaybackReporting = false;
+        playbackReportingCheckDone = true;
+      });
+  });
 
   onMount(() => {
     // init auth session
@@ -32,12 +108,6 @@
     content="Review Your Music of {year}. A 'Spotify Wrapped'-like app made for people who use Jellyfin for listening to music!"
   />
   <meta property="og:locale" content="en_US" />
-
-  <!-- The favicon gets a random query parameter so the old svelte icon which is cached by browsers cant be reused and must be refetched-->
-  <link
-    rel="icon"
-    href="/favicon.png?n={Date.now()}"
-  />
 </svelte:head>
 
 <div class="max-w-2xl mx-auto">
@@ -54,78 +124,48 @@
         number of times they were played. This means that things like the total
         playtime are only an approximation. It also means that it is <span
           class="font-semibold"
-        >not possible to limit the data to {year} without
-          plugins!<span></span></span>
+        >
+          not possible to limit the data to {year} without plugins!<span></span>
+        </span>
       </p>
       <p>
-        However, if you have the <span class="font-semibold"
-        >"Playback Reporting"</span>
+        However, if you have the <span class="font-semibold">
+          "Playback Reporting"
+        </span>
         plugin installed,
-        <span class="font-semibold"
-        >significantly more information can be collected</span>, such as the
-        date and durations of each playback. This results in better stats,
-        although it isn't perfect either. Playback reporting depends on
-        applications properly reporting the current playback states, and
-        currently most music players that are compatible with Jellyfin seem to
-        struggle with this in one way or another.
-        <span class="font-semibold"
-        >Offline playback is not recorded at all</span>.
+        <span class="font-semibold">
+          significantly more information can be collected
+        </span>, such as the date and durations of each playback. This results
+        in better stats, although it isn't perfect either. Playback reporting
+        depends on client apps properly reporting the current playback state to
+        Jellyfin, which can be hit or miss. Also, offline playback isn't
+        considered at all, unless you use Finamp and imported your offline plays
+        in the previous steps.
       </p>
-      <p>
-        Still, the best solution is to install the Playback Reporting plugin
-        into your Jellyfin server if you haven't done so already. It won't take
-        longer than 2 minutes, so why not do it right now? Your Jellyfin Rewind
-        isn't going anywhere!
-      </p>
-      {#if jellyfin.user?.isAdmin}
-        <a
-          class="px-3 py-2 my-1 mx-auto rounded-md text-white font-semibold bg-[#00A4DC]"
-          href={`${jellyfin.baseurl}/web/index.html#/dashboard/plugins/5c53438191a343cb907a35aa02eb9d2c?name=Playback%20Reporting`}
-          target="_blank"
-        >Open Plugins Page!</a>
-      {:else}
-        <!-- svelte-ignore a11y_missing_attribute -->
-        <a
-          class="px-3 py-2 my-1 mx-auto rounded-md text-white font-semibold bg-[#00A4DC] saturate-0 opacity-50 cursor-not-allowed"
-        >Open Plugins Page!</a>
-        <p class="font-medium mb-6">
-          You're not logged in with an administrator account, but you need to be
-          an admin in order to install plugins. If you are logged into Jellyfin
-          with an admin account, you can
+      {#if isAdmin}
+        <p class="text-balance">{playbackReportingMessage}</p>
+        {#if showPluginsPageCta}
           <a
-            class="text-[#00A4DC]"
+            class="px-3 py-2 my-1 mx-auto rounded-md text-white font-semibold bg-[#00A4DC]"
             href={`${jellyfin.baseurl}/web/index.html#/dashboard/plugins/5c53438191a343cb907a35aa02eb9d2c?name=Playback%20Reporting`}
             target="_blank"
-          >click here to open the plugins page</a>. If nothing happens or
-          Jellyfin just keeps loading, that means the logged-in account is not
-          an administrator.
-        </p>
-      {/if}
-      <p>
-        By default, the Playback Reporting plugin only stores the last 3 months
-        worth of playback data, so you definitely want to change that in the
-        settings. I'd suggest keeping at least the last two years, just to be
-        safe. The button below will take you directly to the settings page.
-      </p>
-      {#if jellyfin.user?.isAdmin}
-        <a
-          class="px-3 py-2 my-1 mx-auto rounded-md text-white font-semibold bg-[#00A4DC]"
-          href={`${jellyfin.baseurl}/web/index.html#/configurationpage?name=playback_report_settings`}
-          target="_blank"
-        >Open Settings</a>
-      {:else}
-        <p class="font-medium mb-6">
-          You're not logged in with an administrator account, but you need to be
-          an admin in order to install plugins. If you are logged into Jellyfin
-          with an admin account and already have the Playback Reporting plugin
-          installed, you can
+          >
+            Open Plugins Page!
+          </a>
+        {/if}
+        {#if showSettingsCta}
           <a
-            class="text-[#00A4DC]"
-            href={`${jellyfin.baseurl}/web/index.html#!/configurationpage?name=playback_report_settings`}
+            class="px-3 py-2 my-1 mx-auto rounded-md text-white font-semibold bg-[#00A4DC]"
+            href={`${jellyfin.baseurl}/web/index.html#/configurationpage?name=playback_report_settings`}
             target="_blank"
-          >click here to open the plugin settings</a>. If nothing happens or
-          Jellyfin just keeps loading, that means the logged-in account is not
-          an administrator.
+          >
+            Open Settings
+          </a>
+        {/if}
+      {:else}
+        <p class="font-medium mb-6 text-balance">
+          Playback Reporting needs an administrator account to install or
+          configure. Log in with an admin account to improve your stats.
         </p>
       {/if}
 
@@ -135,21 +175,23 @@
           class="text-[#00A4DC]"
           href="https://jellyfin.org/docs/general/server/plugins/#playback-reporting"
           target="_blank"
-        >the Jellyfin documentation</a>.
+        >
+          the Jellyfin documentation
+        </a>.
       </p>
       <p>
         So, please treat all of this information with a grain of salt. You can
-        take a look at the settings in order to choose which data will be used,
-        but any information that needs to be interpolated will have a negative
-        influence on the quality of these stats.
+        take a look at the Jellyfin Rewind settings in order to choose which
+        data will be used, but any information that needs to be interpolated
+        will have a negative influence on the quality of these stats.
       </p>
       <p>
-        I will try to offer a way to import this year's Rewind data into next
-        year's Jellyfin Rewind, so that more information can be used and the
-        used data can be properly limited to the current year only. Because of
-        this, please <span class="font-semibold"
-        >make sure to download a copy of your Rewind data at the end and store
-          it until next year!</span>
+        One of the best ways to get a reliable baseline to compare against is to
+        import last year's Rewind Report, if you still have that. Because of
+        this, please <span class="font-semibold">
+          make sure to download a copy of your Rewind data at the end and store
+          it until next year!
+        </span>
       </p>
       <button
         class="px-3 py-2 my-1 mt-8 mb-20 mx-auto rounded-md text-white font-semibold bg-[#00A4DC]"

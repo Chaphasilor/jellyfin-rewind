@@ -8,8 +8,10 @@ import {
   nextSlide,
   previousSlide,
   processReportAndReachLaunch,
+  signInWithStoredSession,
   startAsAdmin,
   test,
+  USER_TOKEN,
   waitForPageTransition,
 } from "./fixtures";
 import type { MockJellyfin } from "./mock-jellyfin/server";
@@ -164,6 +166,66 @@ test.describe("rewind", () => {
     await page.getByTitle("Close dialog").click();
     await expect(page.getByText("not possible to limit the data to 2026"))
       .toBeHidden();
+  });
+
+  test("hides Playback Reporting setup links when the plugin is configured correctly", async ({ page, jellyfinServer }) => {
+    await reachRewind(page, jellyfinServer);
+    await page.getByRole("button", { name: "Accuracy Disclaimer" }).click();
+
+    await expect(
+      page.getByText(
+        /Playback Reporting is installed and configured correctly/,
+      ),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open Plugins Page!" }))
+      .toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Open Settings" }))
+      .toHaveCount(0);
+  });
+
+  test("shows the plugin setup link when Playback Reporting is missing", async ({ page, jellyfinServer }) => {
+    jellyfinServer.devices = [];
+    jellyfinServer.playbackReporting.installed = false;
+    await startAsAdmin(page);
+    await expect(page).toHaveURL(/\/playbackReportingIssues$/);
+    await page
+      .getByRole("button", { name: "Continue anyway (not recommended!)" })
+      .click();
+    await expect(page).toHaveURL(/\/importLastYearsReport$/);
+    await processReportAndReachLaunch(page);
+    await launchRewind(page);
+    await page.getByRole("button", { name: "Accuracy Disclaimer" }).click();
+
+    await expect(
+      page.getByText(/The Playback Reporting plugin isn't installed yet/),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open Plugins Page!" }))
+      .toBeVisible();
+    await expect(page.getByRole("link", { name: "Open Settings" }))
+      .toHaveCount(0);
+  });
+
+  test("shows the admin requirement when Playback Reporting cannot be checked", async ({ page, jellyfinServer }) => {
+    jellyfinServer.devices = [];
+    await signInWithStoredSession(page, USER_TOKEN);
+    await page.goto("/welcome");
+    await page.getByRole("button", { name: "Continue as alice" }).click();
+    await expect(page).toHaveURL(/\/adminLogin$/);
+    await page
+      .getByRole("button", { name: /Continue without administrator access/ })
+      .click();
+    await expect(page).toHaveURL(/\/importLastYearsReport$/);
+    await processReportAndReachLaunch(page);
+    await launchRewind(page);
+    await page.getByRole("button", { name: "Accuracy Disclaimer" }).click();
+
+    await expect(
+      page.getByText(/Playback Reporting needs an administrator account/),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open Plugins Page!" }))
+      .toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Open Settings" }))
+      .toHaveCount(0);
   });
 
   test("toggles the sound", async ({ page, jellyfinServer }) => {

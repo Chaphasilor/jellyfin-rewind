@@ -28,7 +28,9 @@
         for="import-file"
         class="px-7 py-3 rounded-2xl text-[1.4rem] bg-[#00A4DC] hover:bg-[#0085B2] text-white font-semibold flex flex-row gap-4 items-center mx-auto"
         class:saturate-50={importingLastYearsReport}
-      >Import Rewind Report {year - 1}</label>
+      >
+        Import Rewind Report {year - 1}
+      </label>
       <!-- svelte-ignore event_directive_deprecated -->
       <input
         type="file"
@@ -62,9 +64,7 @@
       />
 
       {#if importingLastYearsReport}
-        <p
-          class="mt-8 px-10 text-xl text-balance font-semibold text-gray-300"
-        >
+        <p class="mt-8 px-10 text-xl text-balance font-semibold text-gray-300">
           Importing, please wait a few seconds...
         </p>
       {:else}
@@ -84,7 +84,7 @@
             src="/media/finamp_cropped.svg"
             alt="Finamp Logo"
           />
-          <span>Using Finamp's beta?<br />Import offline playback now!</span>
+          <span>Using Finamp?<br />Import offline playback now!</span>
         </button>
       {/if}
     {:else}
