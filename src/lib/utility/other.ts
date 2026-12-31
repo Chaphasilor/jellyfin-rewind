@@ -80,6 +80,52 @@ export function getServerUrlCandidates(rawUrl: string): URL[] {
   return candidates;
 }
 
+export function getConnectionErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  const normalized = message.toLowerCase();
+
+  if (
+    normalized.includes("timed out") ||
+    normalized.includes("timeouterror") ||
+    normalized.includes("aborted")
+  ) {
+    return "Connection timed out. Check the server address and network.";
+  }
+  if (
+    normalized.includes("failed to fetch") ||
+    normalized.includes("networkerror") ||
+    normalized.includes("load failed")
+  ) {
+    return "Could not reach the server. Check the address and network.";
+  }
+  if (
+    normalized.includes("authentication failed") ||
+    normalized.includes("unauthorized")
+  ) {
+    return "Incorrect username or password.";
+  }
+  if (normalized.includes("invalid")) {
+    return "Enter a valid server address.";
+  }
+  if (
+    normalized.includes("jellyfin endpoint") ||
+    normalized.includes("determine")
+  ) {
+    return "That address does not look like a Jellyfin server.";
+  }
+  if (normalized.includes("version")) {
+    return "This Jellyfin server version is not supported.";
+  }
+  if (normalized.includes("startup") || normalized.includes("setup")) {
+    return "Complete the Jellyfin setup wizard first.";
+  }
+  const statusMatch = /instead with (\d{3})/.exec(message);
+  if (statusMatch) {
+    return `Server responded with HTTP ${statusMatch[1]}.`;
+  }
+  return "Could not connect to the server.";
+}
+
 export function getDayOfYear(date: Date) {
   const firstDay = new Date(date.getFullYear(), 0, 0);
   const diff = date.getTime() - firstDay.getTime(); // ms

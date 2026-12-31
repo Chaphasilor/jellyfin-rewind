@@ -43,6 +43,15 @@ test.describe("welcome page", () => {
     expect(session).toBeNull();
   });
 
+  test("formats Jellyfin 12 versions without trailing .0", async ({ page, jellyfinServer }) => {
+    jellyfinServer.serverInfo.Version = "12.4.0";
+    await signInWithStoredSession(page, ADMIN_TOKEN);
+    await page.goto("/welcome");
+
+    await expect(page.getByText("v12.4", { exact: true })).toBeVisible();
+    await expect(page.getByText("v12.4.0")).toHaveCount(0);
+  });
+
   test("shows both logged in accounts and their roles", async ({ page }) => {
     await page.addInitScript(
       (session) => {

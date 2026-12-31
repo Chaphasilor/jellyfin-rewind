@@ -280,36 +280,162 @@ test.describe("rewind touch gestures", () => {
     await swipe(page, 400, 600);
     await expect(page.locator(`#${ids[0]}`)).toBeInViewport({ ratio: 0.6 });
   });
+
+  test("navigates with a slow swipe", async ({ page, jellyfinServer }) => {
+    await reachRewind(page, jellyfinServer);
+    const ids = await listFeatureIds(page);
+
+    await swipe(page, 600, 400, { durationMs: 700 });
+    await expect(page.locator(`#${ids[1]}`)).toBeInViewport({ ratio: 0.6 });
+  });
+
+  test("ignores multi-touch gestures", async ({ page, jellyfinServer }) => {
+    await reachRewind(page, jellyfinServer);
+
+    await swipe(page, 600, 400, { touchCount: 2 });
+    await expect(page.locator("#feature-0")).toBeInViewport({ ratio: 0.6 });
+    await expect(page.locator("#feature-2")).not.toBeInViewport({ ratio: 0.6 });
+  });
+
+  test("does not navigate when swiping inside a modal", async ({ page, jellyfinServer }) => {
+    await reachRewind(page, jellyfinServer);
+    await page.getByRole("button", { name: "Accuracy Disclaimer" }).click();
+    await expect(page.getByText("not possible to limit the data to 2026"))
+      .toBeVisible();
+
+    await swipe(page, 600, 400, { targetSelector: ".fixed.z-50" });
+    await expect(page.locator("#feature-0")).toBeInViewport({ ratio: 0.6 });
+    await expect(page.locator("#feature-2")).not.toBeInViewport({ ratio: 0.6 });
+  });
 });
 
-async function swipe(page: Page, fromY: number, toY: number) {
-  await page.evaluate(({ fromY, toY }) => {
-    const target = document.body;
-    const start = new Touch({
-      identifier: 1,
-      target,
-      clientX: 100,
-      clientY: fromY,
+test.describe("rewind wheel and scroll handling", () => {
+  test.use({ viewport: { width: 375, height: 667 } });
+
+  test("collapses rapid wheel bursts and ignores pinch zoom or horizontal scrolling", async ({ page, jellyfinServer }) => {
+    await reachRewind(page, jellyfinServer);
+    const ids = await listFeatureIds(page);
+
+    await page.evaluate(() => {
+      for (let i = 0; i < 5; i++) {
+        document.dispatchEvent(
+          new WheelEvent("wheel", {
+            deltaY: 100,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      }
     });
-    document.dispatchEvent(
-      new TouchEvent("touchstart", {
-        touches: [start],
-        changedTouches: [start],
-        bubbles: true,
-      }),
-    );
-    const end = new Touch({
-      identifier: 1,
-      target,
-      clientX: 100,
-      clientY: toY,
+    await expect(page.locator(`#${ids[1]}`)).toBeInViewport({ ratio: 0.6 });
+    await expect(page.locator(`#${ids[2]}`)).not.toBeInViewport({ ratio: 0.6 });
+
+    await page.waitForTimeout(200);
+    await page.evaluate(() => {
+      document.dispatchEvent(
+        new WheelEvent("wheel", {
+          deltaY: 100,
+          ctrlKey: true,
+          bubbles: true,
+        }),
+      );
+      document.dispatchEvent(
+        new WheelEvent("wheel", { deltaX: 100, deltaY: 0, bubbles: true }),
+      );
     });
-    document.dispatchEvent(
-      new TouchEvent("touchend", {
-        touches: [],
-        changedTouches: [end],
-        bubbles: true,
-      }),
-    );
-  }, { fromY, toY });
+    await expect(page.locator(`#${ids[1]}`)).toBeInViewport({ ratio: 0.6 });
+    await expect(page.locator(`#${ids[2]}`)).not.toBeInViewport({ ratio: 0.6 });
+
+    await page.evaluate(() => {
+      document.dispatchEvent(
+        new WheelEvent("wheel", { deltaY: 100, bubbles: true }),
+      );
+    });
+    await expect(page.locator(`#${ids[2]}`)).toBeInViewport({ ratio: 0.6 });
+  });
+
+  test("scrolls overflowing slides before navigating to the next one", async ({ page, jellyfinServer }) => {
+    await reachRewind(page, jellyfinServer);
+    await advanceToFeature(page, "feature-5");
+    const slide = page.locator("#feature-5");
+
+    const metrics = await slide.evaluate((element) => ({
+      scrollHeight: element.scrollHeight,
+      clientHeight: element.clientHeight,
+    }));
+    expect(metrics.scrollHeight).toBeGreaterThan(metrics.clientHeight);
+
+    await page.mouse.move(180, 400);
+    await page.mouse.wheel(0, 120);
+    await expect.poll(() => slide.evaluate((element) => element.scrollTop))
+      .toBeGreaterThan(0);
+    await expect(slide).toBeInViewport({ ratio: 0.6 });
+
+    await slide.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    await page.waitForTimeout(150);
+    await page.mouse.wheel(0, 120);
+    await expect(page.locator("#feature-6")).toBeInViewport({ ratio: 0.6 });
+  });
+});
+
+type SwipeOptions = {
+  durationMs?: number;
+  touchCount?: number;
+  targetSelector?: string;
+};
+
+async function swipe(
+  page: Page,
+  fromY: number,
+  toY: number,
+  { durationMs = 0, touchCount = 1, targetSelector }: SwipeOptions = {},
+) {
+  await page.evaluate(
+    async (
+      { fromY, toY, durationMs, touchCount, targetSelector },
+    ) => {
+      const target = targetSelector
+        ? document.querySelector(targetSelector)
+        : document.body;
+      if (!target) throw new Error(`Swipe target not found: ${targetSelector}`);
+      const makeTouch = (identifier: number, clientY: number) =>
+        new Touch({ identifier, target, clientX: 100, clientY });
+      const startTouches = Array.from(
+        { length: touchCount },
+        (_, index) => makeTouch(index + 1, fromY + index * 20),
+      );
+      target.dispatchEvent(
+        new TouchEvent("touchstart", {
+          touches: startTouches,
+          changedTouches: startTouches,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      const moveTouch = makeTouch(1, (fromY + toY) / 2);
+      target.dispatchEvent(
+        new TouchEvent("touchmove", {
+          touches: touchCount === 1 ? [moveTouch] : startTouches,
+          changedTouches: [moveTouch],
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      if (durationMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, durationMs));
+      }
+      const endTouch = makeTouch(1, toY);
+      target.dispatchEvent(
+        new TouchEvent("touchend", {
+          touches: [],
+          changedTouches: [endTouch],
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    },
+    { fromY, toY, durationMs, touchCount, targetSelector },
+  );
 }

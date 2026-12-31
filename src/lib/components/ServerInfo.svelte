@@ -14,6 +14,7 @@
       : "flex w-full gap-3 px-4 py-2",
   );
   const iconClass = $derived(inline ? "size-6" : "size-9");
+  const version = $derived(serverInfo.Version.replace(/\.0$/, ""));
 </script>
 
 <div
@@ -28,6 +29,6 @@
     <span class="truncate font-semibold text-gray-100">
       {serverInfo.ServerName || "Jellyfin Server"}
     </span>
-    <span class="text-xs text-gray-400">v{serverInfo.Version}</span>
+    <span class="text-xs text-gray-400">v{version}</span>
   </div>
 </div>

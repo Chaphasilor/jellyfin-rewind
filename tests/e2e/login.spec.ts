@@ -108,16 +108,14 @@ test.describe("login page", () => {
     await serverInput.blur();
     await page.waitForTimeout(2600);
     await page.getByRole("button", { name: "Log In" }).click();
-    await expect(
-      page.getByText("There was an error while connecting to the server."),
-    ).toHaveCount(0);
-    await expect(page.getByText("The Given URL is invalid")).toHaveCount(0);
+    await expect(page.locator(".warning")).toHaveCount(0);
   });
 
   test("shows an error for a malformed server URL", async ({ page }) => {
     await page.goto("/login");
     await submitLogin(page, "admin", "whatever", "http://");
-    await expect(page.getByText("The Given URL is invalid")).toBeVisible();
+    await expect(page.getByText("Enter a valid server address."))
+      .toBeVisible();
   });
 
   test("falls back to http and default port for host-only server URLs", async ({ page, context, jellyfinServer }) => {
@@ -193,20 +191,30 @@ test.describe("login page", () => {
       ADMIN_CREDENTIALS.username,
       ADMIN_CREDENTIALS.password,
     );
-    await expect(
-      page.getByText("There was an error while connecting to the server."),
-    ).toBeVisible();
-    await expect(page.getByText(/Server didnt respond with code 200/))
+    await expect(page.getByText("Server responded with HTTP 500."))
       .toBeVisible();
+  });
+
+  test("shows a short error when the server is unreachable", async ({ page }) => {
+    await page.goto("/login");
+    await page.route("**/System/Info/Public", (route) => route.abort());
+    await submitLogin(
+      page,
+      ADMIN_CREDENTIALS.username,
+      ADMIN_CREDENTIALS.password,
+    );
+    await expect(
+      page.getByText(
+        "Could not reach the server. Check the address and network.",
+      ),
+    ).toBeVisible();
   });
 
   test("shows an error for wrong credentials", async ({ page }) => {
     await page.goto("/login");
     await submitLogin(page, ADMIN_CREDENTIALS.username, "wrong-password");
-    await expect(
-      page.getByText("There was an error while connecting to the server."),
-    ).toBeVisible();
-    await expect(page.getByText(/Authentication Failed/)).toBeVisible();
+    await expect(page.getByText("Incorrect username or password."))
+      .toBeVisible();
   });
 
   test("logs in as admin and continues to the report import", async ({ page, jellyfinServer }) => {

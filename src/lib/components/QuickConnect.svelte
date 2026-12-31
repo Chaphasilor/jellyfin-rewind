@@ -110,16 +110,47 @@
     }, 1000);
   }
 
+  function fallbackCopyText(text: string): boolean {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.left = "-9999px";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+
+    let copiedSuccessfully = false;
+    try {
+      copiedSuccessfully = document.execCommand("copy");
+    } catch (err) {
+      console.error(`Fallback copy failed:`, err);
+    }
+    textarea.remove();
+    return copiedSuccessfully;
+  }
+
   async function copyCode() {
     if (!request) return;
-    try {
-      await navigator.clipboard.writeText(request.Code);
+    let copiedSuccessfully = false;
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(request.Code);
+        copiedSuccessfully = true;
+      } catch (err) {
+        console.error(`Failed to copy Quick Connect code:`, err);
+      }
+    }
+    if (!copiedSuccessfully) {
+      copiedSuccessfully = fallbackCopyText(request.Code);
+    }
+    if (copiedSuccessfully) {
       copied = true;
       setTimeout(() => {
         copied = false;
       }, 2000);
-    } catch (err) {
-      console.error(`Failed to copy Quick Connect code:`, err);
     }
   }
 

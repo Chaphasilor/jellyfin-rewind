@@ -62,7 +62,7 @@
 </script>
 
 <div
-  class="p-6 text-center flex flex-col justify-center items-center w-full h-screen gap-16"
+  class="p-6 text-center flex flex-col justify-center items-center w-full h-dvh gap-16"
 >
   <JellyfinRewindLogo />
 

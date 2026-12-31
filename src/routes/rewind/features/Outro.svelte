@@ -81,7 +81,7 @@
   </div>
   <!-- svelte-ignore event_directive_deprecated -->
   <button
-    class="px-6 py-3 rounded-2xl text-[1.4rem] bg-[#00A4DC] hover:bg-[#0085B2] text-white font-semibold mt-3 flex flex-row gap-4 items-center mx-auto"
+    class="px-6 py-3 rounded-2xl text-[1.4rem] bg-[#00A4DC] hover:bg-[#0085B2] active:bg-[#0085B2] text-white font-semibold mt-3 flex flex-row gap-4 items-center mx-auto touch-manipulation"
     on:click|stopPropagation={() => {
       download();
     }}
@@ -124,22 +124,37 @@
       }
     </p>
     <p>Do you want to close the rewind without saving?</p>
-    <button on:click|stopPropagation={() => download()}>
+    <button
+      class="px-3 py-2 rounded-lg bg-white/10 active:bg-white/20 touch-manipulation"
+      on:click|stopPropagation={() => download()}
+    >
       Stop! I want to the Download Report!
     </button>
   {:else}
     <p>Make sure you have placed the rewind json in the right place.</p>
     <p>If you want you can also download it again</p>
-    <button on:click|stopPropagation={() => download()}>
+    <button
+      class="px-3 py-2 rounded-lg bg-white/10 active:bg-white/20 touch-manipulation"
+      on:click|stopPropagation={() => download()}
+    >
       I want to be sure!
     </button>
   {/if}
   <br>
   <br>
   <br>
-  <button on:click={() => closeModalOpen = false}>Dont Close</button>
+  <button
+    class="px-3 py-2 rounded-lg bg-white/10 active:bg-white/20 touch-manipulation"
+    on:click={() => closeModalOpen = false}
+  >Dont Close</button>
   <br>
   <br>
-  <button on:click={() => close()}>Close</button>
-  <button on:click={() => close(true)}>Close & Logout</button>
+  <button
+    class="px-3 py-2 rounded-lg bg-white/10 active:bg-white/20 touch-manipulation"
+    on:click={() => close()}
+  >Close</button>
+  <button
+    class="px-3 py-2 rounded-lg bg-white/10 active:bg-white/20 touch-manipulation"
+    on:click={() => close(true)}
+  >Close & Logout</button>
 </Modal>

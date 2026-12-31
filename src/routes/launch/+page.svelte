@@ -16,6 +16,15 @@
       }
     }
   });
+
+  async function launchRewind() {
+    try {
+      await document.documentElement.requestFullscreen?.();
+    } catch (error) {
+      console.warn(`Unable to enter fullscreen:`, error);
+    }
+    await goto("/rewind");
+  }
 </script>
 
 <div class="p-6 text-center flex flex-col items-center">
@@ -26,14 +35,9 @@
     <p>Click the button below to start exploring and reliving.</p>
   </div>
 
-  <!--TODO fix mobile/touchpad For the best Experience we also recommend checking out your Rewind on a PC or Laptop. -->
-
   <button
-    class="px-7 py-3 rounded-2xl text-[1.4rem] bg-[#00A4DC] hover:bg-[#0085B2] disabled:bg-[#00A4DC]/30 text-white font-semibold mt-12 flex flex-row gap-4 items-center mx-auto"
-    on:click={() => {
-      document.documentElement.requestFullscreen();
-      goto("/rewind");
-    }}
+    class="px-7 py-3 rounded-2xl text-[1.4rem] bg-[#00A4DC] hover:bg-[#0085B2] active:bg-[#0085B2] disabled:bg-[#00A4DC]/30 text-white font-semibold mt-12 flex flex-row gap-4 items-center mx-auto touch-manipulation"
+    on:click={launchRewind}
   >
     <span>Launch Jellyfin Rewind</span>
     <RocketIcon />

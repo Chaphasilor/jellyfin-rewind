@@ -606,7 +606,15 @@
   onMount(() => {
     const root = document.documentElement;
     root.classList.add("hideScrollbar", "disableOverscroll");
+    // Browsers treat document-level touchmove listeners as passive by default,
+    // so register explicitly as non-passive to allow preventDefault. Wheel
+    // listeners on the root are passive by default too, which lets the browser
+    // scroll before the handler sees the current scroll position.
+    document.addEventListener("touchmove", handleTouchMove, { passive: false });
+    document.addEventListener("wheel", handleWheel, { passive: false });
     return () => {
+      document.removeEventListener("touchmove", handleTouchMove);
+      document.removeEventListener("wheel", handleWheel);
       clearTimeout(wheelIdleTimer);
       root.classList.remove("hideScrollbar", "disableOverscroll");
       if (document.fullscreenElement) {
@@ -618,9 +626,7 @@
 
 <svelte:document
   on:click={handleClick}
-  on:wheel={handleWheel}
   on:touchstart={handleTouchStart}
-  on:touchmove={handleTouchMove}
   on:touchend={handleTouchEnd}
   on:touchcancel={handleTouchCancel}
   on:fullscreenchange={scrollToActive}

@@ -63,7 +63,7 @@
   <div>
     <!-- svelte-ignore event_directive_deprecated -->
     <button
-      class="px-2 py-1 rounded-lg text-sm border-[#00A4DC] border-2 hover:bg-[#0085B2] font-medium text-gray-300 mt-4 flex flex-row gap-4 items-center mx-auto"
+      class="px-3 py-2 rounded-lg text-sm border-[#00A4DC] border-2 hover:bg-[#0085B2] active:bg-[#0085B2] font-medium text-gray-300 mt-4 flex flex-row gap-4 items-center mx-auto touch-manipulation"
       on:click|stopPropagation={() => isAccuracyDisclaimerOpen.set(true)}
     >
       Accuracy Disclaimer
@@ -72,7 +72,7 @@
 
   <!-- svelte-ignore event_directive_deprecated -->
   <button
-    class="px-7 py-3 rounded-2xl text-[1.4rem] bg-[#00A4DC] hover:bg-[#0085B2] text-white font-semibold mt-8 flex flex-row gap-4 items-center mx-auto"
+    class="px-7 py-3 rounded-2xl text-[1.4rem] bg-[#00A4DC] hover:bg-[#0085B2] active:bg-[#0085B2] text-white font-semibold mt-8 flex flex-row gap-4 items-center mx-auto touch-manipulation"
     on:click|stopPropagation={() => {
       console.info("button");
       onNextFeature();

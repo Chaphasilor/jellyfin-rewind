@@ -161,12 +161,12 @@
   });
 </script>
 
-<div class="relative h-screen text-center pt-10">
+<div class="relative h-dvh text-center pt-10">
   <h2 class="text-2xl font-medium mt-5">
     Your Total Playtime{#if informationSource !== "playbackReport"}
       <!-- svelte-ignore event_directive_deprecated -->
       <button
-        class="inline-flex flex-row align-items-start hover:text-gray-700 cursor-pointer"
+        class="inline-flex flex-row align-items-start p-1 -m-1 hover:text-gray-700 cursor-pointer touch-manipulation"
         title="Learn about data accuracy"
         role="button"
         tabindex="0"

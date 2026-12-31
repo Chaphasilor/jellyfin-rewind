@@ -42,9 +42,7 @@ test.describe("admin login page", () => {
   test("shows an error for a wrong admin password", async ({ page }) => {
     await reachAdminLogin(page);
     await submitAdminLogin(page, ADMIN_CREDENTIALS.username, "wrong-password");
-    await expect(
-      page.getByText("There was an error while connecting to the server."),
-    ).toBeVisible();
-    await expect(page.getByText(/Authentication Failed/)).toBeVisible();
+    await expect(page.getByText("Incorrect username or password."))
+      .toBeVisible();
   });
 });

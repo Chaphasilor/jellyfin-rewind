@@ -28,7 +28,21 @@ test.describe("launch page", () => {
     await expect(
       page.getByRole("heading", { name: "Your Rewind Report is ready!" }),
     ).toBeVisible();
-    await expect(page.getByText("Before You Launch...")).toBeVisible();
+
+    await launchRewind(page);
+    await expect(page.locator("#feature-0")).toContainText("Welcome to");
+  });
+
+  test("launches even when fullscreen is unavailable", async ({ page, jellyfinServer }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Element.prototype, "requestFullscreen", {
+        value: undefined,
+        configurable: true,
+      });
+    });
+    jellyfinServer.devices = [];
+    await startAsAdmin(page);
+    await processReportAndReachLaunch(page);
 
     await launchRewind(page);
     await expect(page.locator("#feature-0")).toContainText("Welcome to");

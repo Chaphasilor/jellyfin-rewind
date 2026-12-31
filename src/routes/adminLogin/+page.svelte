@@ -10,6 +10,7 @@
   import jellyfin from "$lib/jellyfin";
   import { PlaybackReportingIssueAction } from "$lib/types";
   import { checkPlaybackReportingSetup } from "$lib/utility/jellyfin-helper";
+  import { getConnectionErrorMessage } from "$lib/utility/other";
   import { onMount } from "svelte";
 
   let serverUrl: string = $state("");
@@ -194,8 +195,7 @@
       <div
         class="flex flex-col items-start gap-1 text-base font-medium leading-6 text-red-100 w-5/6 mx-auto"
       >
-        <p class="">There was an error while connecting to the server.</p>
-        <p class="font-mono mx-auto">{error.toString()}</p>
+        <p class="mx-auto">{getConnectionErrorMessage(error)}</p>
         <!-- svelte-ignore event_directive_deprecated -->
         <button
           class="self-center mt-2 text-[#00A4DC] font-semibold px-3 py-1 rounded-md bg-orange-500 text-white"

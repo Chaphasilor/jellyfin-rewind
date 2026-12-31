@@ -19,7 +19,7 @@
     on:click|stopPropagation={() => {
       modalOpen = true;
     }}
-    class="w-32 rounded-md flex flex-row items-center justify-around px-2 py-1 bg-white text-gray-900"
+    class="w-32 rounded-md flex flex-row items-center justify-around px-2 py-2 bg-white text-gray-900 touch-manipulation active:bg-gray-200"
   >
     <InfoIcon />
     <span class="font-medium">Learn why</span>

@@ -220,6 +220,19 @@ input {
   }
 }
 
+.hideScrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.disableOverscroll {
+  overscroll-behavior: none;
+}
+
 .modal {
   position: absolute;
   top: 0;
