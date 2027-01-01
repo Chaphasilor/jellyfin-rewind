@@ -1,7 +1,6 @@
 <script lang="ts">
   import Chart from "chart.js/auto";
   import { isAccuracyDisclaimerOpen, rewindReport } from "$lib/globals";
-  import { onMount } from "svelte";
   import type { FeatureProps } from "$lib/types";
   import { showAsNumber } from "$lib/utility/format";
   import Unavailable from "$lib/components/Unavailable.svelte";
@@ -36,9 +35,8 @@
               display: false,
             },
           },
-          responsive: false,
+          responsive: true,
           maintainAspectRatio: false,
-          aspectRatio: 2 / 3,
           backgroundColor: `#ffffff`,
           animation: {
             duration: 2000,
@@ -53,6 +51,9 @@
                 width: 3,
                 color: `#002633`,
               },
+              ticks: {
+                color: `rgba(217, 233, 246, 0.8)`,
+              },
             },
             y: {
               beginAtZero: true,
@@ -62,6 +63,9 @@
               border: {
                 width: 3,
                 color: `#002633`,
+              },
+              ticks: {
+                color: `rgba(217, 233, 246, 0.8)`,
               },
             },
           },
@@ -155,18 +159,14 @@
     // destroyPlayTimeByMonthChart();
     doPollCanvas = false;
   }
-
-  onMount(() => {
-    showPlaytimeByMonthChart();
-  });
 </script>
 
-<div class="relative h-screen text-center pt-10">
-  <h2 class="text-2xl font-medium mt-5">
+<div class="slide">
+  <h2 class="slide-title">
     Your Total Playtime{#if informationSource !== "playbackReport"}
       <!-- svelte-ignore event_directive_deprecated -->
       <button
-        class="inline-flex flex-row align-items-start hover:text-gray-700 cursor-pointer"
+        class="inline-flex flex-row align-items-start p-1 -m-1 hover:text-gray-700 cursor-pointer touch-manipulation"
         title="Learn about data accuracy"
         role="button"
         tabindex="0"
@@ -183,7 +183,7 @@
     {/if}<br />of {$rewindReport.jellyfinRewindReport?.year}:
   </h2>
 
-  <div class="mt-10 -rotate-6 font-quicksand font-bold text-sky-500 text-3xl">
+  <div class="mt-[clamp(0.4rem,3dvh,2.5rem)] -rotate-6 font-quicksand font-bold text-sky-500 text-[clamp(1.3rem,5dvh,2rem)]">
     <span class="">{
       showAsNumber(
         $rewindReport.jellyfinRewindReport.generalStats
@@ -194,7 +194,7 @@
     }</span> min
   </div>
 
-  <div class="mt-12 w-full flex flex-col items-center gap-0.5 text-sm">
+  <div class="mt-[clamp(0.5rem,3dvh,3rem)] w-full flex flex-col items-center gap-0.5 text-sm">
     <div>
       <span class="font-semibold">{
         showAsNumber(
@@ -233,23 +233,19 @@
     </div>
   </div>
 
-  <div class="absolute w-full bottom-25 py-4">
-    <div class="w-full flex flex-row justify-center">
-      <canvas
-        id="playtime-by-month-chart"
-        class={extraFeatures().totalPlaytimeGraph
-          ? `h-full`
-          : `h-fullopacity-30`}
-      ></canvas>
-      {#if extraFeatures().totalPlaytimeGraph}
-        <br />
-      {:else}
-        <Unavailable bind:this={unavailableOverlay}>
-          <UnavailableReasonPlaybackReporting
-            closeModal={() => unavailableOverlay.closeModal()}
-          />
-        </Unavailable>
-      {/if}
-    </div>
+  <div class="relative mt-[clamp(0.4rem,2dvh,1rem)] min-h-0 w-full flex-1 px-2 pb-4">
+    <canvas
+      id="playtime-by-month-chart"
+      class={extraFeatures().totalPlaytimeGraph
+        ? `opacity-100`
+        : `opacity-30`}
+    ></canvas>
+    {#if !extraFeatures().totalPlaytimeGraph}
+      <Unavailable bind:this={unavailableOverlay}>
+        <UnavailableReasonPlaybackReporting
+          closeModal={() => unavailableOverlay.closeModal()}
+        />
+      </Unavailable>
+    {/if}
   </div>
 </div>

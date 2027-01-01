@@ -5,6 +5,7 @@ import {
   type FullRewindReport,
   type Genre,
   InformationSource,
+  type LightRewindReport,
   type OldAlbum,
   type OldArtist,
   type OldGenre,
@@ -956,13 +957,13 @@ export async function processingResultToRewindReport(
       ).length === 12,
     },
   };
-  const $oldReport = await new Promise<FullRewindReport | undefined>((
-    resolve,
-    reject,
-  ) =>
-    oldReport.subscribe((value) => {
-      resolve(value);
-    })
+  const $oldReport = await new Promise<
+    FullRewindReport | LightRewindReport | undefined
+  >(
+    (resolve) =>
+      oldReport.subscribe((value) => {
+        resolve(value);
+      }),
   );
   console.log(`oldReport:`, oldReport);
   if ($oldReport) {

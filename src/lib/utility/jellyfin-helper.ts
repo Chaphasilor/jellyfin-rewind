@@ -55,40 +55,51 @@ export function loadImage(
   }
 
   if (parentItemId || type === `user`) {
-    let url =
-      `${jellyfin.baseurl}/Items/${parentItemId}/Images/Primary?MaxWidth=${resolution}&MaxHeight=${resolution}`;
-
-    if (type === `user`) {
-      url =
-        `${jellyfin.baseurl}/Users/${parentItemId}/Images/Primary?MaxWidth=${resolution}&MaxHeight=${resolution}`;
-    }
-
-    if (primaryTag) {
-      url += `&tag=${primaryTag}`;
-    }
-
-    fetch(url, {
-      method: `GET`,
-      headers: {
-        Authorization: jellyfin.header ?? "",
-      },
-    })
-      .then((response) => {
-        if (response.ok) {
-          const contentType = response.headers.get(`content-type`);
-          if (contentType && contentType.includes(`image`)) {
-            return response.blob();
-          }
+    const loadFromServer = async () => {
+      // On a direct reload of /rewind, the session may still be restoring.
+      // Wait for it before building the URL and fetching the actual cover.
+      if (!jellyfin.baseurl || !jellyfin.header) {
+        try {
+          await jellyfin.load();
+        } catch (error) {
+          console.warn(`Couldn't restore session for image loading:`, error);
+          return;
         }
-      })
-      .then((blob) => {
-        if (blob) {
-          const objectUrl = URL.createObjectURL(blob);
-          elements.forEach((element: { src: string }) => {
-            element.src = objectUrl;
-          });
-        }
-      });
+      }
+      if (!jellyfin.baseurl) return;
+
+      let url =
+        `${jellyfin.baseurl}/Items/${parentItemId}/Images/Primary?MaxWidth=${resolution}&MaxHeight=${resolution}`;
+
+      if (type === `user`) {
+        url =
+          `${jellyfin.baseurl}/Users/${parentItemId}/Images/Primary?MaxWidth=${resolution}&MaxHeight=${resolution}`;
+      }
+
+      if (primaryTag) {
+        url += `&tag=${primaryTag}`;
+      }
+
+      try {
+        const response = await fetch(url, {
+          method: `GET`,
+          headers: {
+            Authorization: jellyfin.header ?? "",
+          },
+        });
+        if (!response.ok) return;
+        const contentType = response.headers.get(`content-type`);
+        if (!contentType || !contentType.includes(`image`)) return;
+        const blob = await response.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        elements.forEach((element: { src: string }) => {
+          element.src = objectUrl;
+        });
+      } catch (error) {
+        console.warn(`Couldn't load image:`, error);
+      }
+    };
+    void loadFromServer();
   } else {
     console.warn(`No primary image found for item`);
     elements.forEach((element: { src: string }) => {
@@ -139,7 +150,7 @@ export async function loadAudio(
   const params = {
     "UserId": jellyfin.userId,
     "DeviceId": jellyfin.deviceProfile.deviceId,
-    "api_key": jellyfin.token,
+    "ApiKey": jellyfin.token,
     "Container":
       `opus,webm|opus,mp3,aac,m4a|aac,m4b|aac,flac,webma,webm|webma,wav,ogg`, // limit to mp3 for best support
     "TranscodingContainer": `ts`,
@@ -247,6 +258,21 @@ export async function checkIfPlaybackReportingInstalled(): Promise<
     };
   }
 
+  if (
+    [`NotSupported`, `Malfunctioned`].includes(
+      playbackReportingPluginInstallation.Status,
+    )
+  ) {
+    return {
+      installed: true,
+      version: playbackReportingPluginInstallation.Version,
+      id: playbackReportingPluginInstallation.Id,
+      restartRequired: false,
+      disabled: false,
+      unsupported: true,
+    };
+  }
+
   const playbackReportingSettingsResponse = await fetch(
     `${jellyfin.baseurl}/System/Configuration/playback_reporting`,
     {
@@ -320,11 +346,13 @@ export async function installPlaybackReportingPlugin() {
 export async function enablePlaybackReportingPlugin(
   setup: PlaybackReportingSetupCheckResult["setup"],
 ) {
-  // TODO change these fallback values to the ones for Jellyfin 10.11
+  if (!setup?.id || !setup?.version) {
+    throw new Error(
+      `Couldn't enable Playback Reporting plugin! Plugin id or version unknown.`,
+    );
+  }
   const response = await fetch(
-    `${jellyfin.baseurl}/Plugins/${
-      setup?.id ?? `5c53438191a343cb907a35aa02eb9d2c`
-    }/${setup?.version ?? 16}/Enable`,
+    `${jellyfin.baseurl}/Plugins/${setup.id}/${setup.version}/Enable`,
     {
       method: `POST`,
       headers: {
@@ -401,17 +429,27 @@ export async function restartServer() {
   return response.ok;
 }
 
+const BLURHASH_SIZE = 32;
+const blurhashCache = new Map<string, string>();
+
 export function blurhashToDataURI(blurhash: string) {
-  const pixels = decodeBlurhash(blurhash, 256, 256);
-  const ctx = document.createElement(`canvas`).getContext(`2d`);
+  const cached = blurhashCache.get(blurhash);
+  if (cached) return cached;
+  const pixels = decodeBlurhash(blurhash, BLURHASH_SIZE, BLURHASH_SIZE);
+  const canvas = document.createElement(`canvas`);
+  canvas.width = BLURHASH_SIZE;
+  canvas.height = BLURHASH_SIZE;
+  const ctx = canvas.getContext(`2d`);
   if (!ctx) {
     console.error(`Couldn't create canvas context for blurhash decoding`);
     return ``;
   }
-  const imageData = ctx.createImageData(256, 256);
+  const imageData = ctx.createImageData(BLURHASH_SIZE, BLURHASH_SIZE);
   imageData.data.set(pixels);
   ctx.putImageData(imageData, 0, 0);
-  return ctx.canvas.toDataURL();
+  const dataUri = canvas.toDataURL();
+  blurhashCache.set(blurhash, dataUri);
+  return dataUri;
 }
 
 function inspectPlaybackReportingSetup(
@@ -424,8 +462,8 @@ function inspectPlaybackReportingSetup(
   } else if (playbackReportingSetup.disabled) {
     return PlaybackReportingIssueAction.ENABLE_PLUGIN;
   } else if (
-    playbackReportingSetup.version &&
-    (playbackReportingSetup?.version ?? 0) < 16
+    playbackReportingSetup.unsupported ||
+    parseInt(playbackReportingSetup.version ?? "") < 16
   ) {
     return PlaybackReportingIssueAction.UPDATE_PLUGIN;
   } else if (

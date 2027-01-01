@@ -37,6 +37,16 @@ export type JellyfinResponse_UsersMe = {
     IsAdministrator: boolean;
   };
 };
+export type JellyfinResponse_QuickConnectResult = {
+  Authenticated: boolean;
+  Secret: string;
+  Code: string;
+  DeviceId: string;
+  DeviceName: string;
+  AppName: string;
+  AppVersion: string;
+  DateAdded: string;
+};
 export type JellyfinTrack = any;
 export type JellyfinAlbum = any;
 export type JellyfinArtist = any;
@@ -129,12 +139,12 @@ export type Genre = {
 export const TrueCounterSources = {
   PLAYBACK_REPORTING: "playbackReporting",
   JELLYFIN: "jellyfin",
-};
+} as const;
 export type TrueCounterSources =
   typeof TrueCounterSources[keyof typeof TrueCounterSources];
 const VirtualCounterSources = {
   AVERAGE: "average",
-};
+} as const;
 export const CounterSources = {
   ...TrueCounterSources,
   ...VirtualCounterSources,
@@ -233,7 +243,7 @@ export type PlaybackCounterDelta = Partial<
   PlaybackCounter["counters"][TrueCounterSources]
 >;
 export type NumericPlaybackCounterKeys = keyof Omit<
-  PlaybackCounter["counters"][CounterSources],
+  PlaybackCounter["counters"][TrueCounterSources],
   "listens"
 >;
 
@@ -383,8 +393,9 @@ export type PlaybackReportingSetupCheckResult = {
     installed: boolean;
     restartRequired: boolean;
     disabled: boolean;
+    unsupported?: boolean;
     id?: string;
-    version?: number;
+    version?: string;
     settings?: {
       raw: any;
       retentionInterval: number;
@@ -1014,3 +1025,22 @@ export interface OldGenre {
   lastPlayed: Date | string | null;
   totalPlayDuration: OldTotalPlayDuration;
 }
+
+export type SidebarItemStatus =
+  | "complete"
+  | "current"
+  // contains the current step as one of its children
+  | "active"
+  | "upcoming";
+
+export type SidebarItem = {
+  id: string;
+  label: string;
+  status: SidebarItemStatus;
+  onSelect?: () => void;
+  // Shown as a tooltip on items that can't be selected
+  disabledReason?: string;
+  children?: SidebarItem[];
+  expanded?: boolean;
+  onToggle?: () => void;
+};

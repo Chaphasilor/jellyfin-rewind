@@ -46,41 +46,39 @@
   });
 </script>
 
-<div class="text-center text-white pt-10">
-  <h2 class="text-2xl mt-5">
+<div class="slide">
+  <h2 class="slide-title-large">
     Your Top Album<br />of {$rewindReport.jellyfinRewindReport?.year}:
   </h2>
-  <div class="flex mt-10 flex-col items-center">
-    <img
-      id="top-album-image"
-      class="w-[30vh] h-[30vh] mx-auto rounded-md drop-shadow-[0_35px_35px_rgba(255,255,255,0.25)]"
-    />
-    <div class="px-4 py-4 overflow-hidden whitespace-wrap">
-      <div class="-rotate-6 mt-10 text-3xl font-semibold">
-        <div class="-ml-4">
-          {
+  <img
+    id="top-album-image"
+    class="top-item-art mx-auto rounded-md drop-shadow-[0_35px_35px_rgba(255,255,255,0.25)]"
+  />
+  <div class="mt-auto mb-auto flex min-h-0 w-full flex-col px-4">
+    <div
+      class="-rotate-6 font-semibold leading-tight text-[clamp(1.1rem,4dvh,1.9rem)]"
+    >
+      <div class="">
+        {
+          $rewindReport.jellyfinRewindReport.albums
+            ?.[rankingMetric][
+              informationSource
+            ]?.[0].name
+        }
+      </div>
+      <div class="mt-[clamp(0.4rem,3dvh,2rem)] max-h-[3.5em]">
+        {
+          formatArtists(
             $rewindReport.jellyfinRewindReport.albums
               ?.[rankingMetric][
                 informationSource
-              ]?.[0].name
-          }
-        </div>
-        <div class="ml-4 mt-8 max-h-[3.5em]">
-          {
-            formatArtists(
-              $rewindReport.jellyfinRewindReport.albums
-                ?.[rankingMetric][
-                  informationSource
-                ]?.[0]?.artists?.map((x) => x.name),
-            )
-          }
-        </div>
+              ]?.[0]?.artists?.map((x) => x.name),
+          )
+        }
       </div>
     </div>
   </div>
-  <div
-    class="absolute bottom-20 left-0 w-full flex flex-col items-center gap-3"
-  >
+  <div class="flex flex-none flex-col items-center gap-1 text-sm sm:text-base">
     <div>
       Streamed <span class="font-semibold">{
         showAsNumber(

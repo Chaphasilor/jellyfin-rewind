@@ -19,13 +19,15 @@
   onMount(() => {});
 </script>
 
-<div class="p-4 pt-10">
-  <div class="mt-6 w-full flex flex-col items-center mb-8">
-    <JellyfinRewindLogo />
+<div class="slide">
+  <div class="mt-[clamp(0.25rem,3dvh,1.5rem)] w-full flex flex-col items-center">
+    <JellyfinRewindLogo
+      class="[--logo-margin:0] [--logo-max-width:clamp(110px,24dvh,200px)]"
+    />
   </div>
 
   <div
-    class="flex flex-col gap-4 text-md font-medium leading-6 text-gray-400 mt-4 w-full mx-auto text-balance text-center"
+    class="slide-scroll flex flex-col gap-2 text-[clamp(0.8rem,2dvh,1.05rem)] font-medium leading-snug text-gray-400 mt-[clamp(0.4rem,3dvh,1rem)] w-full mx-auto text-balance text-center"
   >
     <p>
       The data in your Jellyfin Rewind Report is sourced from Jellyfin directly,
@@ -50,15 +52,18 @@
   </div>
   {#if !jellyfin.user?.isAdmin}
     <button
-      class="px-2 py-1 rounded-lg text-sm border-[#00A4DC] border-2 hover:bg-[#0085B2] font-medium text-gray-200 mt-6 flex flex-row gap-4 items-center mx-auto hover:text-white"
-      on:click={() => goto("/adminLogin")}
+      class="px-3 py-1.5 rounded-lg text-sm border-[#00A4DC] border-2 hover:bg-[#0085B2] active:bg-[#0085B2] font-medium text-gray-200 mt-auto flex flex-row gap-4 items-center mx-auto hover:text-white touch-manipulation"
+      on:click|stopPropagation={() => goto("/adminLogin")}
     >
       <span>Log in as admin</span>
     </button>
   {/if}
   <!-- svelte-ignore event_directive_deprecated -->
   <button
-    class="px-7 py-3 rounded-2xl text-[1.4rem] bg-[#00A4DC] hover:bg-[#0085B2] text-white font-semibold mt-6 flex flex-row gap-4 items-center mx-auto"
+    class="px-6 py-2.5 rounded-2xl text-[clamp(1.05rem,3.2dvh,1.4rem)] bg-[#00A4DC] hover:bg-[#0085B2] active:bg-[#0085B2] text-white font-semibold {jellyfin
+      .user?.isAdmin
+      ? 'mt-auto'
+      : 'mt-2'} flex flex-row gap-4 items-center mx-auto touch-manipulation"
     on:click|stopPropagation={() => onNextFeature()}
   >
     Understood, continue!

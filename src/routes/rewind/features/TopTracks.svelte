@@ -57,9 +57,9 @@
   });
 </script>
 
-<div class="text-center pt-10">
-  <h2 class="text-2xl font-medium mt-5">Your Top Tracks<br />of the year</h2>
-  <ol id="top-tracks-main-feature" class="flex flex-col gap-2 p-6">
+<div class="slide">
+  <h2 class="slide-title">Your Top Tracks<br />of the year</h2>
+  <ol id="top-tracks-main-feature" class="ranked-list">
     {#each       $rewindReport.jellyfinRewindReport.tracks
         ?.[rankingMetric][informationSource]
         ?.slice(0, 5) as
@@ -67,12 +67,8 @@
       index
       (track.id)
     }
-      <li
-        class="relative z-[10] flex flex-row items-center bg-gray-800 gap-4 overflow-hidden px-4 py-2 rounded-xl"
-      >
-        <div
-          class="relative w-[8vh] h-[8vh] flex-shrink-0 rounded-md overflow-hidden"
-        >
+      <li class="ranked-item">
+        <div class="ranked-item-art">
           <img id={`top-tracks-image-${index}`} class="w-full h-full" />
           <div
             id={`top-tracks-visualizer-${index}`}
@@ -80,29 +76,16 @@
           >
           </div>
         </div>
-        <div
-          class="flex flex-col gap-1 justify-center bg-black/30 overflow-hidden px-2 py-1 h-[10vh] w-full rounded-md"
-        >
-          <div class="flex flex-col gap-0.25 items-start">
-            <div
-              class="flex flex-row w-full justify-start items-start whitespace-nowrap"
-            >
-              <span class="font-semibold text-base mr-2">{index + 1}.</span>
-              <span
-                class="font-semibold text-base leading-tight text-ellipsis overflow-hidden"
-              >{track.name}</span>
-            </div>
-            <span
-              class="text-sm ml-2 max-h-[2em] w-full text-start text-ellipsis overflow-hidden whitespace-nowrap"
-            >{
-              formatArtists(
-                track.artistsBaseInfo.map((x) => x.name),
-              )
-            }</span>
+        <div class="ranked-item-body">
+          <div class="ranked-item-title">
+            <span class="font-semibold mr-2">{index + 1}.</span>{track.name}
           </div>
-          <div
-            class="flex flex-row justify-start font-medium text-gray-300 gap-0.5 items-center text-xs"
-          >
+          <span class="ranked-item-subtitle">{
+            formatArtists(
+              track.artistsBaseInfo.map((x) => x.name),
+            )
+          }</span>
+          <div class="ranked-item-meta">
             <div>
               <span class="font-semibold text-white">{
                 showAsNumber(track.playCount[informationSource])
@@ -122,7 +105,7 @@
           </div>
         </div>
         <div
-          class="absolute -left-2 blur-xl saturate-200 brightness-100 w-full h-full z-[-1]"
+          class="absolute -left-2 ranked-item-backdrop blur-xl saturate-200 brightness-100 dark:brightness-55 w-full h-full z-[-1]"
         >
           <img
             id={`top-tracks-background-image-${index}`}
@@ -132,40 +115,30 @@
       </li>
     {/each}
   </ol>
-</div>
-<!-- continue as simple list -->
-<ol
-  class="text-sm px-4 flex flex-col gap-0.5 overflow-x-auto flex-wrap w-full items-left h-40"
->
-  {#each     $rewindReport.jellyfinRewindReport.tracks
-      ?.[rankingMetric][informationSource]?.slice(
-        5,
-        20,
-      ) as
-    track,
-    index
-    (track.id)
-  }
-    <li class="relative overflow-hidden w-1/2 mx-auto pl-3">
-      <div class="flex flex-col gap-1 w-full">
-        <div class="flex flex-col gap-0.25 items-start">
-          <div
-            class="flex flex-row w-full justify-start whitespace-nowrap overflow-hidden items-center"
-          >
-            <span class="font-semibold mr-2">{index + 1 + 5}.</span>
-            <span
-              class="font-base leading-tight text-ellipsis overflow-hidden"
-            >{track.name}</span>
-          </div>
-          <div class="ml-6 max-h-[2rem] text-xs">
-            <span class="font-semibold text-ellipsis overflow-hidden">{
-              formatArtists(
-                track.artistsBaseInfo.map((x) => x.name),
-              )
-            }</span>
-          </div>
+  <!-- continue as simple list -->
+  <ol class="ranked-list-extra">
+    {#each     $rewindReport.jellyfinRewindReport.tracks
+        ?.[rankingMetric][informationSource]?.slice(
+          5,
+          20,
+        ) as
+      track,
+      index
+      (track.id)
+    }
+      <li class="relative overflow-hidden pl-3">
+        <div class="flex flex-row gap-1 items-baseline whitespace-nowrap overflow-hidden">
+          <span class="font-semibold">{index + 1 + 5}.</span>
+          <span class="leading-tight text-ellipsis overflow-hidden"
+          >{track.name}</span>
+          <span class="text-xs text-gray-400 text-ellipsis overflow-hidden"
+          >{
+            formatArtists(
+              track.artistsBaseInfo.map((x) => x.name),
+            )
+          }</span>
         </div>
-      </div>
-    </li>
-  {/each}
-</ol>
+      </li>
+    {/each}
+  </ol>
+</div>

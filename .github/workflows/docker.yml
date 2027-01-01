@@ -6,9 +6,37 @@ on:
       - "**"
     tags:
       - "*.*.*"
+  pull_request:
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Install dependencies
+        run: deno install --allow-scripts
+
+      - name: Type-check
+        run: deno task check
+
+      - name: Install Playwright browsers
+        if: github.event_name == 'pull_request'
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end tests
+        if: github.event_name == 'pull_request'
+        run: deno task test:e2e
+
   docker:
+    needs: check
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Docker meta
@@ -52,4 +80,4 @@ jobs:
           build-args: |
             VITE_COMMIT_HASH=${{ github.sha }}
             VITE_SHOW_PLACEHOLDER=true
-            VITE_TARGET_YEAR=2024
+            VITE_TARGET_YEAR=2026

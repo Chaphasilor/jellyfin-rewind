@@ -15,13 +15,13 @@
   onMount(() => {});
 </script>
 
-<div class="text-center pt-10">
-  <h2 class="text-2xl font-medium mt-5">Your Library & You</h2>
+<div class="slide">
+  <h2 class="slide-title">Your Library & You</h2>
 
-  <div class="mt-12 w-full px-6 flex flex-col items-center gap-2">
-    <div class="font-semibold text-xl">
+  <div class="mt-[clamp(0.75rem,4dvh,3rem)] w-full px-4 flex flex-col items-center gap-1 text-sm sm:text-base">
+    <div class="font-semibold text-[clamp(0.9rem,2.4dvh,1.25rem)]">
       Listening to your entire library would take <span
-        class="font-semibold text-3xl text-sky-500 font-quicksand"
+        class="font-semibold text-sky-500 font-quicksand text-[clamp(1.2rem,4dvh,1.9rem)]"
       >{
         showAsNumber(
           (
@@ -33,8 +33,8 @@
         )
       }</span> hours.
     </div>
-    <div class="font-semibold text-xl">
-      That's <span class="font-semibold text-3xl text-sky-500 font-quicksand">{
+    <div class="font-semibold text-[clamp(0.9rem,2.4dvh,1.25rem)]">
+      That's <span class="font-semibold text-sky-500 font-quicksand text-[clamp(1.2rem,4dvh,1.9rem)]">{
         showAsNumber(
           (
             $rewindReport.jellyfinRewindReport?.libraryStats
@@ -48,10 +48,10 @@
     </div>
   </div>
 
-  <div class="mt-16 w-full px-10 flex flex-col items-center gap-3">
+  <div class="slide-scroll mt-[clamp(0.75rem,4dvh,4rem)] w-full px-4 flex flex-col items-center gap-1">
     <div>
-      <span class="font-semibold text-xl"><span
-          class="text-3xl text-sky-500 font-quicksand"
+      <span class="font-semibold text-[clamp(0.9rem,2.4dvh,1.25rem)]"><span
+          class="text-sky-500 font-quicksand text-[clamp(1.2rem,4dvh,1.9rem)]"
         >{
           showAsNumber(
             $rewindReport.jellyfinRewindReport?.libraryStats
@@ -60,8 +60,8 @@
         }</span> favorite tracks.</span>
     </div>
     <div>
-      <span class="font-semibold text-xl"><span
-          class="text-3xl text-sky-500 font-quicksand"
+      <span class="font-semibold text-[clamp(0.9rem,2.4dvh,1.25rem)]"><span
+          class="text-sky-500 font-quicksand text-[clamp(1.2rem,4dvh,1.9rem)]"
         >{
           showAsNumber(
             $rewindReport.jellyfinRewindReport?.libraryStats
@@ -70,8 +70,8 @@
         }</span> unique tracks.</span>
     </div>
     <div>
-      <span class="font-semibold text-xl"><span
-          class="text-3xl text-sky-500 font-quicksand"
+      <span class="font-semibold text-[clamp(0.9rem,2.4dvh,1.25rem)]"><span
+          class="text-sky-500 font-quicksand text-[clamp(1.2rem,4dvh,1.9rem)]"
         >{
           showAsNumber(
             $rewindReport.jellyfinRewindReport?.libraryStats
@@ -80,8 +80,8 @@
         }</span> albums.</span>
     </div>
     <div>
-      <span class="font-semibold text-xl"><span
-          class="text-3xl text-sky-500 font-quicksand"
+      <span class="font-semibold text-[clamp(0.9rem,2.4dvh,1.25rem)]"><span
+          class="text-sky-500 font-quicksand text-[clamp(1.2rem,4dvh,1.9rem)]"
         >{
           showAsNumber(
             $rewindReport.jellyfinRewindReport?.libraryStats
@@ -89,14 +89,17 @@
           )
         }</span> artists.</span>
     </div>
-    <div><span class="font-semibold text-xl mt-4">Impressive.</span></div>
+    <div>
+      <span class="font-semibold text-[clamp(0.9rem,2.4dvh,1.25rem)] mt-2"
+      >Impressive.</span>
+    </div>
   </div>
 
-  <div class="mt-16 w-full px-10 flex flex-col items-center gap-2">
+  <div class="slide-scroll mt-auto mb-auto w-full px-4 flex flex-col items-center gap-0.5 text-sm sm:text-base">
     <div>
-      <span class="font-semibold text-xl"
+      <span class="font-semibold text-[clamp(0.9rem,2.4dvh,1.25rem)]"
       >Average track length: <span
-          class="text-2xl text-sky-500 font-quicksand"
+          class="text-sky-500 font-quicksand text-[clamp(1rem,3.2dvh,1.5rem)]"
         >{
           showAsNumber(
             $rewindReport.jellyfinRewindReport?.libraryStats
@@ -106,7 +109,7 @@
         }</span> seconds.</span>
     </div>
     <div>
-      <span class="font-semibold -mt-1"
+      <span class="font-semibold"
       >(Median: <span class="text-sky-500 font-quicksand">{
           showAsNumber(
             $rewindReport.jellyfinRewindReport?.libraryStats
@@ -116,8 +119,10 @@
         }</span>)</span>
     </div>
     <div>
-      <span class="font-semibold text-xl"
-      >Shortest: <span class="text-2xl text-sky-500 font-quicksand">{
+      <span class="font-semibold text-[clamp(0.9rem,2.4dvh,1.25rem)]"
+      >Shortest: <span
+          class="text-sky-500 font-quicksand text-[clamp(1rem,3.2dvh,1.5rem)]"
+        >{
           showAsNumber(
             $rewindReport.jellyfinRewindReport?.libraryStats
               ?.trackLength?.min
@@ -126,8 +131,10 @@
         }</span> seconds.</span>
     </div>
     <div>
-      <span class="font-semibold text-xl"
-      >Longest: <span class="text-2xl text-sky-500 font-quicksand">{
+      <span class="font-semibold text-[clamp(0.9rem,2.4dvh,1.25rem)]"
+      >Longest: <span
+          class="text-sky-500 font-quicksand text-[clamp(1rem,3.2dvh,1.5rem)]"
+        >{
           showAsNumber(
             $rewindReport.jellyfinRewindReport?.libraryStats
               ?.trackLength?.max
@@ -135,6 +142,9 @@
           )
         }</span> seconds.</span>
     </div>
-    <div><span class="font-semibold text-xl mt-4">Surprised?</span></div>
+    <div>
+      <span class="font-semibold text-[clamp(0.9rem,2.4dvh,1.25rem)] mt-2"
+      >Surprised?</span>
+    </div>
   </div>
 </div>

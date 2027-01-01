@@ -9,7 +9,11 @@ import type {
 } from "./types.ts";
 import { Progress } from "./utility/Progress.ts";
 
-export const year = 2025;
+const configuredYear = Number(import.meta.env.VITE_TARGET_YEAR);
+
+export const year = Number.isInteger(configuredYear) && configuredYear >= 2000
+  ? configuredYear
+  : 2026;
 export const start = new Date(year, 0, 1);
 export const end = new Date(year + 1, 0, 1);
 export const startSql = formatDateToSql(start);

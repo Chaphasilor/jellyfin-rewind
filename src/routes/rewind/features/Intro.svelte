@@ -12,27 +12,27 @@
     onNextFeature,
   }: FeatureProps = $props();
 
-  export function onEnter() {
-  }
-  export function onExit() {
-  }
+  export function onEnter() {}
+  export function onExit() {}
 
   onMount(() => {});
 </script>
 
-<div class="p-4 pt-10">
-  <div class="mt-6 w-full flex flex-col items-center mb-16">
-    <JellyfinRewindLogo />
+<div class="slide">
+  <div class="mt-[clamp(0.25rem,3dvh,2rem)] w-full flex flex-col items-center">
+    <JellyfinRewindLogo
+      class="[--logo-margin:0] [--logo-max-width:clamp(110px,24dvh,200px)]"
+    />
   </div>
 
   <h2
-    class="text-[1.65rem] leading-8 text-center mt-16 font-semibold text-gray-200"
+    class="slide-title-large !mt-[clamp(0.5rem,4dvh,3rem)] font-semibold text-gray-200"
   >
     Welcome to<br />Jellyfin Rewind {$rewindReport?.jellyfinRewindReport?.year}!
   </h2>
 
   <div
-    class="flex flex-col gap-4 text-lg font-medium leading-6 text-gray-400 mt-10 w-full mx-auto text-balance text-center"
+    class="slide-scroll flex flex-col gap-2 text-[clamp(0.85rem,2.1dvh,1.15rem)] font-medium leading-snug text-gray-400 mt-[clamp(0.5rem,3dvh,2.5rem)] w-full mx-auto text-balance text-center"
   >
     <p class="">
       This is your personal overview over your listening habits of the past
@@ -48,37 +48,31 @@
         href="https://github.com/Chaphasilor/jellyfin-rewind/issues"
         target="_blank"
         on:click|stopPropagation={() => {}}
-      >GitHub</a>
-      or
-      <!-- svelte-ignore event_directive_deprecated -->
-      <a
-        class="text-[#00A4DC] hover:text-[#0085B2]"
-        href="https://reddit.com/u/Chaphasilor"
-        target="_blank"
-        on:click|stopPropagation={() => {}}
-      >Reddit</a>.
+      >
+        GitHub
+      </a>.
     </p>
   </div>
 
-  <div>
+  <div class="mt-auto flex-none">
     <!-- svelte-ignore event_directive_deprecated -->
     <button
-      class="px-2 py-1 rounded-lg text-sm border-[#00A4DC] border-2 hover:bg-[#0085B2] font-medium text-gray-300 mt-4 flex flex-row gap-4 items-center mx-auto"
+      class="px-3 py-1.5 rounded-lg text-sm border-[#00A4DC] border-2 hover:bg-[#0085B2] active:bg-[#0085B2] font-medium text-gray-300 flex flex-row gap-4 items-center mx-auto touch-manipulation"
       on:click|stopPropagation={() => isAccuracyDisclaimerOpen.set(true)}
     >
       Accuracy Disclaimer
     </button>
-  </div>
 
-  <!-- svelte-ignore event_directive_deprecated -->
-  <button
-    class="px-7 py-3 rounded-2xl text-[1.4rem] bg-[#00A4DC] hover:bg-[#0085B2] text-white font-semibold mt-8 flex flex-row gap-4 items-center mx-auto"
-    on:click|stopPropagation={() => {
-      console.info("button");
-      onNextFeature();
-    }}
-  >
-    <span>Let's Go!</span>
-    <ForwardsArrowIcon />
-  </button>
+    <!-- svelte-ignore event_directive_deprecated -->
+    <button
+      class="px-6 py-2.5 rounded-2xl text-[clamp(1.05rem,3.2dvh,1.4rem)] bg-[#00A4DC] hover:bg-[#0085B2] active:bg-[#0085B2] text-white font-semibold mt-[clamp(0.4rem,2dvh,2rem)] flex flex-row gap-4 items-center mx-auto touch-manipulation"
+      on:click|stopPropagation={() => {
+        console.info("button");
+        onNextFeature();
+      }}
+    >
+      <span>Let's Go!</span>
+      <ForwardsArrowIcon />
+    </button>
+  </div>
 </div>

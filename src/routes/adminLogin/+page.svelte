@@ -4,10 +4,13 @@
   import ForwardsArrowIcon from "$lib/components/icons/ForwardsArrowIcon.svelte";
   import JellyfinRewindLogo from "$lib/components/JellyfinRewindLogo.svelte";
   import Modal from "$lib/components/Modal.svelte";
+  import QuickConnect from "$lib/components/QuickConnect.svelte";
+  import ServerInfo from "$lib/components/ServerInfo.svelte";
   import { playbackReportingInspectionResult } from "$lib/globals";
   import jellyfin from "$lib/jellyfin";
   import { PlaybackReportingIssueAction } from "$lib/types";
   import { checkPlaybackReportingSetup } from "$lib/utility/jellyfin-helper";
+  import { getConnectionErrorMessage } from "$lib/utility/other";
   import { onMount } from "svelte";
 
   let serverUrl: string = $state("");
@@ -16,12 +19,10 @@
   let connectionHelpOpen = $state(false);
 
   async function proceed() {
-    playbackReportingInspectionResult.set(
-      await checkPlaybackReportingSetup(),
-    );
+    playbackReportingInspectionResult.set(await checkPlaybackReportingSetup());
     if (
       $playbackReportingInspectionResult.issue !==
-        PlaybackReportingIssueAction.CONFIGURED_CORRECTLY
+      PlaybackReportingIssueAction.CONFIGURED_CORRECTLY
     ) {
       goto("/playbackReportingIssues");
     } else if ($playbackReportingInspectionResult.offlineImportAvailable) {
@@ -33,10 +34,10 @@
 
   // only when devin' attempt an auto login
   if (dev) {
-    import("$env/static/public").then(async (i) => {
-      serverUrl = i.PUBLIC_JELLYFIN_SERVER_URL;
-      adminUserName = i.PUBLIC_JELLYFIN_ADMIN_USERNAME;
-      adminUserPassword = i.PUBLIC_JELLYFIN_ADMIN_PASSWORD;
+    import("$env/dynamic/public").then(async ({ env }) => {
+      serverUrl = env.PUBLIC_JELLYFIN_SERVER_URL ?? "";
+      adminUserName = env.PUBLIC_JELLYFIN_ADMIN_USERNAME ?? "";
+      adminUserPassword = env.PUBLIC_JELLYFIN_ADMIN_PASSWORD ?? "";
       if (!serverUrl || !adminUserName || !adminUserPassword) return;
       await pingServer();
       await authenticate();
@@ -46,6 +47,7 @@
 
   let error: string | undefined = $state(undefined);
   let serverValid: boolean = $state(false);
+  let connectedUrl: string | undefined = $state(undefined);
   let loginValid: boolean = $state(false);
   let connectingToServer = $state(false);
   let loggingIn = $state(false);
@@ -54,6 +56,7 @@
     connectingToServer = true;
     const ping = await jellyfin.connectToURL(serverUrl);
     serverValid = ping.success;
+    connectedUrl = ping.success ? jellyfin.baseurl : undefined;
     connectingToServer = false;
     if (ping.success) {
       error = undefined;
@@ -76,6 +79,7 @@
     if (auth.success) {
       error = undefined;
     } else {
+      error = auth.reason;
       throw auth.reason;
     }
   }
@@ -108,11 +112,16 @@
     });
   }
 
+  function quickConnectLogin(secret: string) {
+    return jellyfin.adminQuickConnectLogin(secret);
+  }
+
   onMount(async () => {
     await jellyfin.load();
     if (jellyfin.baseurl) {
       serverUrl = jellyfin.baseurl;
       serverValid = true;
+      connectedUrl = jellyfin.baseurl;
     }
   });
 </script>
@@ -127,10 +136,11 @@
     <p class="">
       You didn't log in with an administrator account. Using a <b
         class="font-bold"
-      >non</b>-admin account is indeed the recommended way for listening to
-      music on Jellyfin, <b class="font-bold">but</b> without administrator
-      access, Jellyfin Rewind can't read data from the Playback Reporting
-      plugin.
+      >
+        non
+      </b>-admin account is indeed the recommended way for listening to music on
+      Jellyfin, <b class="font-bold">but</b> without administrator access, Jellyfin
+      Rewind can't read data from the Playback Reporting plugin.
     </p>
     <p class="text-sm">
       You can skip this step if you're not comfortable logging in with an admin
@@ -139,6 +149,21 @@
     </p>
   </div>
   <form class="form px-3" on:submit={tryLogIn}>
+    {#if connectedUrl && jellyfin.serverInfo}
+      <div class="mb-4">
+        <ServerInfo serverInfo={jellyfin.serverInfo} />
+      </div>
+    {/if}
+
+    {#if connectedUrl}
+      <QuickConnect
+        serverUrl={connectedUrl}
+        authenticate={quickConnectLogin}
+        onAuthenticated={proceed}
+        showFinampLink={!jellyfin.lastLoginUsedQuickConnect}
+      />
+    {/if}
+
     <label for="username" class="relative flex flex-col">
       <small>Admin Username</small>
       <input
@@ -170,8 +195,7 @@
       <div
         class="flex flex-col items-start gap-1 text-base font-medium leading-6 text-red-100 w-5/6 mx-auto"
       >
-        <p class="">There was an error while connecting to the server.</p>
-        <p class="font-mono mx-auto">{error.toString()}</p>
+        <p class="mx-auto">{getConnectionErrorMessage(error)}</p>
         <!-- svelte-ignore event_directive_deprecated -->
         <button
           class="self-center mt-2 text-[#00A4DC] font-semibold px-3 py-1 rounded-md bg-orange-500 text-white"
@@ -222,10 +246,11 @@
           Because Jellyfin Rewind is web-based and (for now at least) not
           available as a plugin, it might be a bit tricky to get your browser to
           communicate with your Jellyfin server. The problem is that browsers
-          won't allow "insecure" requests (HTTP) from a "secure" website
-          (HTTP<span
+          won't allow "insecure" requests (HTTP) from a "secure" website (HTTP<span
             class="font-semibold"
-          >S</span>), or requests from a non-private context (website not within
+          >
+            S
+          </span>), or requests from a non-private context (website not within
           your network) to a private context (Jellyfin server accessed over a
           local IP address within your network).
         </p>
@@ -236,36 +261,43 @@
             <a
               class="text-[#00A4DC]"
               href="http://jellyfin-rewind-http.chaphasilor.xyz"
-            >http://jellyfin-rewind-http.chaphasilor.xyz</a>
+            >
+              http://jellyfin-rewind-http.chaphasilor.xyz
+            </a>
           </p>
         {/if}
         <p>
           So make sure you're not using a local IP address (starts with <span
             class="font-mono"
-          >192.168.</span>) or mDNS hostname (something like
+          >
+            192.168.
+          </span>) or mDNS hostname (something like
           <span class="font-mono">jellyfin.local</span>). If you use something
           like Tailscale as your VPN, you could use your server's Tailscale IP
           address.
         </p>
         <p>
-          Therefore, <span class="font-semibold"
-          >if you're unsure what your Jellyfin server is using, but your
+          Therefore, <span class="font-semibold">
+            if you're unsure what your Jellyfin server is using, but your
             Jellyfin server is accessible over the internet, simply use the
-            first link</span> (http)!
+            first link
+          </span> (http)!
         </p>
         <p>
           If your server <span class="font-semibold">is NOT</span>
-          accessible over the internet, you could self-host the Jellyfin Rewind
-          website on your local network, for example on the same server that is
-          running Jellyfin. For that, check out the
+          accessible over the internet, you could self-host the Jellyfin Rewind website
+          on your local network, for example on the same server that is running Jellyfin.
+          For that, check out the
           <a
             class="text-[#00A4DC]"
             href="https://github.com/Chaphasilor/jellyfin-rewind/releases"
             target="_blank"
-          >GitHub releases page</a> and either download the zip-archive or use
-          the provided Docker image. The zip-archive will need to be extracted
-          into a folder that is served by a web server, like Apache or Nginx.
-          The Docker image will need a to have port 80 exposed instead.
+          >
+            GitHub releases page
+          </a> and either download the zip-archive or use the provided Docker image.
+          The zip-archive will need to be extracted into a folder that is served
+          by a web server, like Apache or Nginx. The Docker image will need a to
+          have port 80 exposed instead.
         </p>
       </div>
     </div>

@@ -5,6 +5,7 @@
   import { importRewindReport } from "$lib/utility/oldReportDelta";
 
   let importingLastYearsReport = $state(false);
+  let importError: string | undefined = $state(undefined);
 </script>
 
 <div class="p-4">
@@ -28,13 +29,15 @@
         for="import-file"
         class="px-7 py-3 rounded-2xl text-[1.4rem] bg-[#00A4DC] hover:bg-[#0085B2] text-white font-semibold flex flex-row gap-4 items-center mx-auto"
         class:saturate-50={importingLastYearsReport}
-      >Import Rewind Report {year - 1}</label>
+      >
+        Import Rewind Report {year - 1}
+      </label>
       <!-- svelte-ignore event_directive_deprecated -->
       <input
         type="file"
         id="import-file"
         class="hidden"
-        accept=".json"
+        accept=".json,application/json,text/plain,application/octet-stream"
         on:change={async (e) => {
           console.info(`Importing file...`);
           const input = e.target;
@@ -44,16 +47,27 @@
           }
           try {
             importingLastYearsReport = true;
+            importError = undefined;
             //@ts-ignore
             input.disabled = true;
             //@ts-ignore
-            oldReport.set(await importRewindReport(e.target.files[0]));
+            const report = await importRewindReport(e.target.files[0]);
+            const reportYear = Number(report?.jellyfinRewindReport?.year);
+            if (reportYear !== year - 1) {
+              throw new Error(
+                `This is the Rewind Report for ${
+                  reportYear || "an unknown year"
+                }, but this Rewind needs the one for ${year - 1}.`,
+              );
+            }
+            oldReport.set(report);
             console.log(`$oldReport:`, $oldReport);
             goto("/loading");
             // const featureDelta = await getFeatureDelta(oldReport, state.rewindReport)
             // console.log(`featureDelta:`, featureDelta)
           } catch (err) {
             console.error(`Error while importing rewind report:`, err);
+            importError = err instanceof Error ? err.message : String(err);
           }
           //@ts-ignore
           input.disabled = false;
@@ -61,15 +75,19 @@
         }}
       />
 
+      {#if importError}
+        <p class="mt-6 px-10 text-base text-balance font-medium text-red-400">
+          {importError}
+        </p>
+      {/if}
+
       {#if importingLastYearsReport}
-        <p
-          class="mt-8 px-10 text-xl text-balance font-semibold text-gray-300"
-        >
+        <p class="mt-8 px-10 text-xl text-balance font-semibold text-gray-300">
           Importing, please wait a few seconds...
         </p>
       {:else}
         <button
-          class="px-2 py-1 rounded-lg text-sm border-[#00A4DC] border-2 hover:bg-[#0085B2] font-medium text-gray-200 mt-8 flex flex-row gap-4 items-center mx-auto hover:text-white"
+          class="px-2 py-1 rounded-lg text-sm border-2 font-medium border-gray-400 hover:bg-gray-300 border-2 hover:bg-[#0085B2] font-medium text-gray-200 hover:text-white mt-8 flex flex-row gap-4 items-center mx-auto"
           on:click={() => goto("/loading")}
         >
           <span>Continue without last year's report</span>
@@ -84,7 +102,7 @@
             src="/media/finamp_cropped.svg"
             alt="Finamp Logo"
           />
-          <span>Using Finamp's beta?<br />Import offline playback now!</span>
+          <span>Using Finamp?<br />Import offline playback now!</span>
         </button>
       {/if}
     {:else}

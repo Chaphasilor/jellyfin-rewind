@@ -1,9 +1,10 @@
 import {
   downloadingProgress,
   generatingProgress,
+  playbackReportingAvailable,
   processingListensProgress,
   processingProgress,
-  year,
+  start,
 } from "$lib/globals.ts";
 import jellyfin from "$lib/jellyfin/index.ts";
 import {
@@ -19,6 +20,7 @@ import {
   type PlaybackCounterDelta,
   type Result,
   type Track,
+  type TrueCounterSources,
 } from "$lib/types.ts";
 import { getDayOfYear } from "$lib/utility/other.ts";
 import { logAndReturn } from "../../../../utility/logging.ts";
@@ -134,7 +136,7 @@ export function getTrackFromItem(item: any) {
 }
 
 export function increaseTimesForTrack(
-  source: CounterSources,
+  source: TrueCounterSources,
   listen: Listen | null,
   delta: PlaybackCounterDelta,
 ) {
@@ -410,13 +412,15 @@ export async function loadItemInfo(
 }
 
 export function compactTrack(track: JellyfinTrack): Track {
+  // Jellyfin omits null fields, so don't rely on any of them being present
+  const genreItems = track.GenreItems ?? [];
   if (
-    track.GenreItems.length > 0 && (
-      track.GenreItems.at(0)?.Id === "b07f6e4dee1b2ef4b4387eedde4f3145"
-      // || track.GenreItems.at(0)?.Name === "Dance"
+    genreItems.length > 0 && (
+      genreItems.at(0)?.Id === "b07f6e4dee1b2ef4b4387eedde4f3145"
+      // || genreItems.at(0)?.Name === "Dance"
     )
   ) {
-    console.log(`track.GenreItems:`, track.GenreItems);
+    console.log(`track.GenreItems:`, genreItems);
   }
   return {
     id: track.Id,
@@ -426,22 +430,20 @@ export function compactTrack(track: JellyfinTrack): Track {
       ? new Date(track.PremiereDate).getFullYear()
       : null,
     albumId: track.AlbumId,
-    artists: track.ArtistItems.map((
+    artists: (track.ArtistItems ?? []).map((
       { Id, Name }: { Id: string; Name: string },
     ) => Id),
-    albumArtists: track.AlbumArtists.map((
+    albumArtists: (track.AlbumArtists ?? []).map((
       { Id, Name }: { Id: string; Name: string },
     ) => Id),
     duration: Math.ceil(track.RunTimeTicks / 10_000_000),
-    favorite: track.UserData.IsFavorite,
+    favorite: track.UserData?.IsFavorite ?? false,
     lastPlayed: track.UserData?.LastPlayedDate
       ? new Date(track.UserData.LastPlayedDate)
       : null,
-    genres: track.GenreItems.map(({ Id, Name }: { Id: string; Name: string }) =>
-      Id
-    ),
+    genres: genreItems.map(({ Id, Name }: { Id: string; Name: string }) => Id),
     imageTag: (track.ImageTags ?? { Primary: undefined }).Primary,
-    imageBlur: track.ImageTags && track.ImageBlurHashes.Primary
+    imageBlur: track.ImageTags && track.ImageBlurHashes?.Primary
       ? track.ImageBlurHashes.Primary[track.ImageTags.Primary]
       : undefined,
   };
@@ -521,7 +523,7 @@ export function increaseCachesForJellyfinTrack(
 function generateCountsDelta(
   listen: Listen | null,
   item: JellyfinTrack | JellyfinAlbum | JellyfinArtist | JellyfinGenre,
-): Partial<PlaybackCounter["counters"][CounterSources]> {
+): Partial<PlaybackCounter["counters"][TrueCounterSources]> {
   if (listen !== null) {
     return {
       fullPlays: listen.isFullPlay ? 1 : 0,
@@ -535,8 +537,10 @@ function generateCountsDelta(
     // this will make the data a bit more correct, by excluding items that haven't been played at all in the target year
     // if it was played this year => all plays from all time included
     // but if it wasn't played this year (only before that) => 0 plays counted
+    // (played after the target year also counts, e.g. when generating the report in January,
+    // since Jellyfin only stores the last play date)
     const jellyfinPlayCount = (item?.UserData?.LastPlayedDate &&
-        new Date(item?.UserData?.LastPlayedDate).getFullYear() < year)
+        new Date(item.UserData.LastPlayedDate) >= start)
       ? item?.UserData?.PlayCount ?? 0
       : 0;
     return {
@@ -578,7 +582,7 @@ export function updateCountersForJellyfinTrack(
 }
 
 export function updateCountersForAlbum(
-  source: CounterSources,
+  source: TrueCounterSources,
   album: JellyfinAlbum,
 ) {
   const delta = generateCountsDelta(null, album);
@@ -587,7 +591,7 @@ export function updateCountersForAlbum(
 }
 
 export function updateCountersForArtist(
-  source: CounterSources,
+  source: TrueCounterSources,
   artist: JellyfinArtist,
 ) {
   const delta = generateCountsDelta(null, artist);
@@ -596,7 +600,7 @@ export function updateCountersForArtist(
 }
 
 export function updateCountersForGenre(
-  source: CounterSources,
+  source: TrueCounterSources,
   genre: JellyfinGenre,
 ) {
   const delta = generateCountsDelta(null, genre);
@@ -613,9 +617,16 @@ export function reset() {
   deviceCache.flush();
   clientCache.flush();
   combinedDeviceClientCache.flush();
+  playbackCache.flush();
+  dayOfMonthCache.flush();
+  monthOfYearCache.flush();
+  dayOfWeekCache.flush();
+  hourOfDayCache.flush();
+  dayOfYearCache.flush();
   favorites.v = 0;
   generalCounter.v = new PlaybackCounter(normalCountersInit);
   skipped.v = 0;
+  playbackReportingAvailable.set(true);
 
   downloadingProgress.reset();
   processingProgress.reset();

@@ -5,11 +5,22 @@
   import { uploadOfflinePlaybackBatched } from "$lib/jellyfin/queries/api/playbackReporting";
   import jellyfin from "$lib/jellyfin/index";
   import ShareIcon from "$lib/components/icons/ShareIcon.svelte";
-  import LogoutOrInIcon from "$lib/components/icons/LogoutOrInIcon.svelte";
+  import LoginIcon from "$lib/components/icons/LoginIcon.svelte";
+  import { onMount } from "svelte";
 
   let importingOfflinePlayback = $state(false);
+  let adminAccess = $state<boolean | null>(
+    jellyfin.user ? !!jellyfin.user.isAdmin : null,
+  );
   // let finampOfflineExportDialogOpen = $state(false);
   let offlinePlayback;
+
+  onMount(async () => {
+    if (adminAccess === null) {
+      await jellyfin.load();
+      adminAccess = !!jellyfin.user?.isAdmin;
+    }
+  });
 </script>
 
 <div class="p-4 pb-20">
@@ -18,15 +29,15 @@
   <div
     class="flex flex-col gap-4 text-lg font-medium leading-6 text-gray-400 mt-4 w-full mx-auto text-balance text-center"
   >
-    <p class="">Are you using Finamp's beta version to listen to music?</p>
+    <p class="">Are you using Finamp to listen to music?</p>
     <p class="">
       Finamp keeps track of your playback history even when you're not connected
-      to your server, and you can now import that history!
+      to your server, and you can import that history so it's considered for
+      your Rewind Report!
     </p>
-    <p class="">
-      Imported plays will only be added to the Playback Reporting addon's
-      database, but can then used to generate a more accurate Rewind report for
-      you in the following steps.
+    <p class="text-sm">
+      Importing offline plays adds them to the "Playback Reporting" plugin's
+      database (not Jellyfin itself).
     </p>
   </div>
   <!-- 
@@ -37,7 +48,11 @@
     <span>How can I import my offline plays?</span>
   </button> -->
 
-  {#if jellyfin.user?.isAdmin}
+  {#if adminAccess === null}
+    <p class="mt-12 px-10 text-lg text-balance font-semibold text-gray-300">
+      Loading...
+    </p>
+  {:else if adminAccess}
     <div class="w-full flex flex-col gap-4 items-center text-center mt-8">
       <a
         class="px-3 py-3 rounded-lg text-md border-[#00A4DC] border-2 hover:bg-[#0085B2] font-medium text-gray-200 mt-2 flex flex-row gap-2 items-center mx-auto hover:text-white"
@@ -49,7 +64,9 @@
       <div class="flex flex-col gap-0.5">
         <span>Export & save Offline Plays</span><span
           class="flex flex-row gap-1.5"
-        >by clicking the <ShareIcon />icon, then</span>
+        >
+          by clicking the <ShareIcon />icon, then
+        </span>
       </div>
 
       <label
@@ -68,7 +85,7 @@
         type="file"
         id="import-file"
         class="hidden"
-        accept=".txt,.json,.jsonl"
+        accept=".txt,.json,.jsonl,text/plain,application/json,application/octet-stream"
         on:change={async (e) => {
           console.info(`Importing offline playback...`);
           const input = e.target;
@@ -99,10 +116,7 @@
 
             goto("/importLastYearsReport");
           } catch (err) {
-            console.error(
-              `Error while importing offline playback data:`,
-              err,
-            );
+            console.error(`Error while importing offline playback data:`, err);
           }
           //@ts-ignore
           input.disabled = false;
@@ -139,7 +153,7 @@
       </p>
       <!-- svelte-ignore event_directive_deprecated -->
       <button
-        class="px-4 py-2 rounded-xl border-2 border-red-400 hover:bg-red-500 dark:border-red-600 dark:hover:bg-red-700 font-medium mt-6 flex flex-row gap-3 items-center mx-auto text-red-500 hover:text-white"
+        class="px-4 py-2 rounded-xl border-2 border-[#00A4DC] hover:bg-[#0085B2] font-medium mt-6 flex flex-row gap-3 items-center mx-auto text-gray-200 hover:text-white"
         on:click={async () => {
           // await jellyfin.terminateSession();
           goto("/adminLogin");
@@ -147,7 +161,7 @@
         }}
       >
         <span>Log In As Admin</span>
-        <LogoutOrInIcon />
+        <LoginIcon />
       </button>
       <button
         class="px-2 py-1 rounded-lg mt-4 text-sm border-gray-400 hover:bg-gray-300 border-2 hover:bg-[#0085B2] font-medium text-gray-200 flex flex-row gap-4 items-center mx-auto hover:text-white"

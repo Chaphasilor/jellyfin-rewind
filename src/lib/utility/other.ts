@@ -1,5 +1,18 @@
 import { type Writable } from "svelte/store";
-import type { Result } from "$lib/types.ts";
+import { InformationSource, type Result } from "$lib/types.ts";
+
+/**
+ * Forgotten favorites depend on accurate "last played" timestamps, which only
+ * the Playback Reporting plugin provides for the whole year. Only fall back to
+ * Jellyfin when the plugin didn't deliver any listens, never to the average.
+ */
+export function getForgottenFavoritesSource(
+  report: { playbackReportAvailable?: boolean } | undefined,
+): InformationSource {
+  return report?.playbackReportAvailable
+    ? InformationSource.PLAYBACK_REPORTING
+    : InformationSource.JELLYFIN;
+}
 
 export async function getCurrentWritableValue<T>(
   writable: Writable<T>,
@@ -32,6 +45,98 @@ export function stringToUrl(url: string): Result<URL> {
     success,
     reason: "The Given URL is invalid",
   };
+}
+
+const DEFAULT_JELLYFIN_PORT = "8096";
+const HAS_PORT_REGEX = /[^/]:\d+/;
+
+/**
+ * Builds the server URL variants to probe, mirroring Finamp's fallback order:
+ * HTTPS first, then HTTP if no protocol was given, then port 8096 if no
+ * port was given.
+ */
+export function getServerUrlCandidates(rawUrl: string): URL[] {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return [];
+
+  const unspecifiedProtocol = !/^https?:\/\//i.test(trimmed);
+  const urlString = (unspecifiedProtocol ? `https://${trimmed}` : trimmed)
+    .replace(/\/+$/, "");
+
+  const parsed = stringToUrl(urlString);
+  if (!parsed.success || !parsed.data) return [];
+
+  const unspecifiedPort = !HAS_PORT_REGEX.test(urlString);
+  const candidates: URL[] = [];
+  const add = (url: URL) => {
+    const href = url.toString();
+    if (!candidates.some((candidate) => candidate.toString() === href)) {
+      candidates.push(url);
+    }
+  };
+
+  let current = parsed.data;
+  add(current);
+
+  if (unspecifiedProtocol) {
+    current = new URL(current.toString());
+    current.protocol = "http:";
+    add(current);
+  }
+
+  if (unspecifiedPort) {
+    current = new URL(current.toString());
+    current.port = DEFAULT_JELLYFIN_PORT;
+    add(current);
+  }
+
+  return candidates;
+}
+
+export function getConnectionErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  const normalized = message.toLowerCase();
+
+  if (
+    normalized.includes("timed out") ||
+    normalized.includes("timeouterror") ||
+    normalized.includes("aborted")
+  ) {
+    return "Connection timed out. Check the server address and network.";
+  }
+  if (
+    normalized.includes("failed to fetch") ||
+    normalized.includes("networkerror") ||
+    normalized.includes("load failed")
+  ) {
+    return "Could not reach the server. Check the address and network.";
+  }
+  if (
+    normalized.includes("authentication failed") ||
+    normalized.includes("unauthorized")
+  ) {
+    return "Incorrect username or password.";
+  }
+  if (normalized.includes("invalid")) {
+    return "Enter a valid server address.";
+  }
+  if (
+    normalized.includes("jellyfin endpoint") ||
+    normalized.includes("determine")
+  ) {
+    return "That address does not look like a Jellyfin server.";
+  }
+  if (normalized.includes("version")) {
+    return "This Jellyfin server version is not supported.";
+  }
+  if (normalized.includes("startup") || normalized.includes("setup")) {
+    return "Complete the Jellyfin setup wizard first.";
+  }
+  const statusMatch = /instead with (\d{3})/.exec(message);
+  if (statusMatch) {
+    return `Server responded with HTTP ${statusMatch[1]}.`;
+  }
+  return "Could not connect to the server.";
 }
 
 export function getDayOfYear(date: Date) {

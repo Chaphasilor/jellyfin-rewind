@@ -10,9 +10,15 @@ export function importRewindReport(
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
-      resolve(
-        JSON.parse(typeof reader.result === "string" ? reader.result : "{}"),
+      const parsed = JSON.parse(
+        typeof reader.result === "string" ? reader.result : "{}",
       );
+      // Reports downloaded by the 2025 release only contain the inner report
+      // object without the outer `jellyfinRewindReport` wrapper.
+      const report = parsed?.jellyfinRewindReport
+        ? parsed
+        : { jellyfinRewindReport: parsed };
+      resolve(report);
     };
     reader.onerror = () => {
       reader.abort();

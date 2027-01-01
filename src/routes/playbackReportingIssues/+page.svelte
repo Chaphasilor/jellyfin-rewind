@@ -1,7 +1,6 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
   import Header from "$lib/components/Header.svelte";
-  import CloseIcon from "$lib/components/icons/CloseIcon.svelte";
   import Modal from "$lib/components/Modal.svelte";
   import { playbackReportingInspectionResult, year } from "$lib/globals";
   import jellyfin from "$lib/jellyfin";
@@ -37,8 +36,9 @@
           `The Playback Reporting plugin is installed, but the Jellyfin server needs to be restarted in order to activate it.`;
         break;
       case PlaybackReportingIssueAction.UPDATE_PLUGIN:
-        description =
-          `The Playback Reporting plugin is installed and active, but there is a newer version available. Please update the plugin to the latest version to make sure everything is working correctly.`;
+        description = $playbackReportingInspectionResult.setup?.unsupported
+          ? `The Playback Reporting plugin is installed, but this version doesn't work with your Jellyfin server. Please update the plugin to the latest version.`
+          : `The Playback Reporting plugin is installed and active, but there is a newer version available. Please update the plugin to the latest version to make sure everything is working correctly.`;
         break;
       case PlaybackReportingIssueAction.RETENTION_SHORT:
         description =
@@ -58,7 +58,7 @@
 
   function checkIfCanContinue() {
     if (
-      $playbackReportingInspectionResult.issue ===
+      $playbackReportingInspectionResult?.issue ===
         PlaybackReportingIssueAction.CONFIGURED_CORRECTLY
     ) {
       goto("/importLastYearsReport");
@@ -66,6 +66,7 @@
   }
 
   onMount(async () => {
+    await jellyfin.load();
     // update the inspection result in case of page refresh
     playbackReportingInspectionResult.set(
       await checkPlaybackReportingSetup(),
@@ -95,7 +96,7 @@
     </p>
     <!-- actions -->
     {#if jellyfin.user?.isAdmin}
-      {#if       $playbackReportingInspectionResult.issue ===
+      {#if       $playbackReportingInspectionResult?.issue ===
         PlaybackReportingIssueAction.INSTALL_PLUGIN}
         <!-- svelte-ignore event_directive_deprecated -->
         <button
@@ -117,7 +118,7 @@
         >
           Install Playback Reporting Plugin!
         </button>
-      {:else if       $playbackReportingInspectionResult.issue ===
+      {:else if       $playbackReportingInspectionResult?.issue ===
         PlaybackReportingIssueAction.RESTART_SERVER}
         <!-- svelte-ignore event_directive_deprecated -->
         <button
@@ -147,7 +148,7 @@
               : `Restart Jellyfin Server`
           }
         </button>
-      {:else if       $playbackReportingInspectionResult.issue ===
+      {:else if       $playbackReportingInspectionResult?.issue ===
           PlaybackReportingIssueAction.ENABLE_PLUGIN &&
         $playbackReportingInspectionResult.setup}
         <!-- svelte-ignore event_directive_deprecated -->
@@ -172,13 +173,14 @@
         >
           Enable Playback Reporting Plugin!
         </button>
-      {:else if       $playbackReportingInspectionResult.issue ===
+      {:else if       $playbackReportingInspectionResult?.issue ===
         PlaybackReportingIssueAction.UPDATE_PLUGIN}
         <a
           class="px-3 py-2 my-1 mx-auto rounded-md text-white font-semibold bg-[#00A4DC]"
-          href="{jellyfin.baseurl}/web/#/dashboard/plugins/${$playbackReportingInspectionResult
-            ?.setup?.id ??
-            `5c53438191a343cb907a35aa02eb9d2c`}?name=Playback%20Reporting"
+          href={`${jellyfin.baseurl}/web/#/dashboard/plugins/${
+            $playbackReportingInspectionResult?.setup?.id ??
+            `5c53438191a343cb907a35aa02eb9d2c`
+          }?name=Playback%20Reporting`}
           target="_blank"
         >Update Playback Reporting Plugin!</a>
         <!-- svelte-ignore event_directive_deprecated -->
@@ -193,7 +195,7 @@
         >
           Check Again
         </button>
-      {:else if       $playbackReportingInspectionResult.issue ===
+      {:else if       $playbackReportingInspectionResult?.issue ===
         PlaybackReportingIssueAction.RETENTION_SHORT}
         <!-- svelte-ignore event_directive_deprecated -->
         <button
@@ -245,7 +247,7 @@
         >
           Set retention interval to 2 years
         </button>
-      {:else if       $playbackReportingInspectionResult.issue ===
+      {:else if       $playbackReportingInspectionResult?.issue ===
         PlaybackReportingIssueAction.USER_IGNORED}
         <a
           class="px-3 py-2 my-1 mx-auto rounded-md text-white font-semibold bg-[#00A4DC]"
@@ -285,103 +287,94 @@
   </button>
 </div>
 
-<Modal open={playbackReportingDialogOpen}>
+<Modal wide bind:open={playbackReportingDialogOpen}>
   <div
-    class="w-full h-full bg-black/90 text-white pb-20 backdrop-blur backdrop-blur-sm rounded-xl"
+    class="mx-auto flex max-w-3xl flex-col gap-4 text-left text-sm leading-6 text-gray-300 sm:gap-5 sm:text-base sm:leading-7"
   >
-    <div
-      class="relative w-full flex flex-row justify-center items-center px-2 pt-4 pb-2"
+    <h3
+      class="text-center text-xl font-quicksand font-semibold text-[#00A4DC]"
     >
-      <h3 class="text-center text-lg font-quicksand font-medium text-[#00A4DC]">
-        Setting up Playback Reporting
-      </h3>
-      <button
-        on:click={() => (playbackReportingDialogOpen = false)}
-        class="absolute right-2 text-[#00A4DC] hover:text-[#0085B2]"
-        title="Close"
-      >
-        <CloseIcon />
-      </button>
+      Setting up Playback Reporting
+    </h3>
+    <p>
+      Jellyfin doesn't save any information about played tracks other than the
+      number of times they were played. This means that things like the total
+      playtime are only an approximation. It also means that it is
+      <span class="font-semibold text-gray-100"
+      >not possible to limit the data to a specific time frame, like {year}
+        only!</span>
+    </p>
+    <p>
+      However, if you have the "Playback Reporting" plugin installed,
+      significantly more information can be collected, such as the date and
+      durations of each playback. This results in better stats, although it
+      isn't perfect either. Playback reporting depends on applications properly
+      reporting the current playback states, and currently most music players
+      that are compatible with Jellyfin seem to struggle with this in one way or
+      another. Especially offline playback is challenging, because the players
+      have to "simulate" the playback after the device reconnects to the server.
+    </p>
+    <div
+      class="flex flex-col items-start gap-3 rounded-xl border border-[#00A4DC]/25 bg-[#00A4DC]/10 p-3 text-gray-100 sm:p-4"
+    >
+      <p>
+        Still, the best solution is to install the Playback Reporting plugin
+        into your Jellyfin server if you haven't done so already. It won't take
+        longer than 2 minutes, so why not do it right now?
+      </p>
+      {#if jellyfin.baseurl && jellyfin.user?.isAdmin}
+        <a
+          class="rounded-xl bg-[#00A4DC] px-4 py-2 font-semibold text-white transition hover:bg-[#0085B2]"
+          href={`${jellyfin.baseurl}/web/index.html#/dashboard/plugins/5c53438191a343cb907a35aa02eb9d2c?name=Playback%20Reporting`}
+          target="_blank"
+        >Open Plugins Page!</a>
+      {:else}
+        <p>
+          Since you are not logged in as an admin user here, you'll need to
+          manually log into your Jellyfin server as an admin user to install and
+          configure the Playback Reporting plugin.
+        </p>
+      {/if}
     </div>
-    <div class="w-full h-full overflow-x-auto p-4">
-      <div class="flex flex-col items-start gap-2">
+    <div
+      class="flex flex-col items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 sm:p-4"
+    >
+      <p>
+        By default, the Playback Reporting plugin only stores the last 3 months
+        worth of playback data, so you definitely want to change that in the
+        settings. I'd suggest keeping at least the last two years, just to be
+        safe. The button below will take you directly to the settings page.
+      </p>
+      {#if jellyfin.baseurl && jellyfin.user?.isAdmin}
+        <a
+          class="rounded-xl bg-[#00A4DC] px-4 py-2 font-semibold text-white transition hover:bg-[#0085B2]"
+          href={`${jellyfin.baseurl}/web/index.html#!/configurationpage?name=playback_report_settings`}
+          target="_blank"
+        >Open Playback Reporting Settings!</a>
+      {:else}
         <p>
-          Jellyfin doesn't save any information about played tracks other than
-          the number of times they were played. This means that things like the
-          total playtime are only an approximation. It also means that it is
-          <span
-            class="font-semibold"
-          >not possible to limit the data to a specific time frame, like {year}
-            only!<span></span></span>
+          Since you are not logged in as an admin user here, you'll need to
+          manually log into your Jellyfin server as an admin user to change the
+          Playback Reporting plugin settings.
         </p>
-        <p>
-          However, if you have the "Playback Reporting" plugin installed,
-          significantly more information can be collected, such as the date and
-          durations of each playback. This results in better stats, although it
-          isn't perfect either. Playback reporting depends on applications
-          properly reporting the current playback states, and currently most
-          music players that are compatible with Jellyfin seem to struggle with
-          this in one way or another. Especially offline playback is
-          challenging, because the players have to "simulate" the playback after
-          the device reconnects to the server.
-        </p>
-        <p>
-          Still, the best solution is to install the Playback Reporting plugin
-          into your Jellyfin server if you haven't done so already. It won't
-          take longer than 2 minutes, so why not do it right now?
-        </p>
-        {#if jellyfin.baseurl && jellyfin.user?.isAdmin}
-          <a
-            class="px-3 py-2 my-1 mx-auto rounded-md text-white font-semibold bg-[#00A4DC]"
-            href={`${jellyfin.baseurl}/web/index.html#/dashboard/plugins/5c53438191a343cb907a35aa02eb9d2c?name=Playback%20Reporting`}
-            target="_blank"
-          >Open Plugins Page!</a>
-        {:else}
-          <!-- TODO give options to login and then open the right spot when adding the parking page -->
-          <p>
-            Since you are not logged in as an admin user here, you'll need to
-            manually log into your Jellyfin server as an admin user to install
-            and configure the Playback Reporting plugin.
-          </p>
-        {/if}
-        <p>
-          By default, the Playback Reporting plugin only stores the last 3
-          months worth of playback data, so you definitely want to change that
-          in the settings. I'd suggest keeping at least the last two years, just
-          to be safe. The button below will take you directly to the settings
-          page.
-        </p>
-        {#if jellyfin.baseurl && jellyfin.user?.isAdmin}
-          <!-- TODO handle this case? -->
-          <a
-            class="px-3 py-2 my-1 rounded-md text-white font-semibold bg-[#00A4DC]"
-            href={`${jellyfin.baseurl}/web/index.html#!/configurationpage?name=playback_report_settings`}
-            target="_blank"
-          >Open Playback Reporting Settings!</a>
-        {:else}
-          <!-- TODO give options to login and then open the right spot when adding the parking page -->
-          <p>
-            Since you are not logged in as an admin user here, you'll need to
-            manually log into your Jellyfin server as an admin user to change
-            the Playback Reporting plugin settings.
-          </p>
-        {/if}
-
-        <p>
-          For more information about the Playback Reporting plugin, you can
-          visit <a
-            class="text-[#00A4DC]"
-            href="https://jellyfin.org/docs/general/server/plugins/#playback-reporting"
-            target="_blank"
-          >its entry in the official Jellyfin Docs</a>.
-        </p>
-        <p>
-          I will try to again offer a way to import {year}'s Rewind data into
-          Jellyfin Rewind {year + 1}, so that more information can be used and
-          the used data can be properly limited to the current year only.
-        </p>
-      </div>
+      {/if}
     </div>
+    <p>
+      For more information about the Playback Reporting plugin, you can visit
+      <a
+        class="font-medium text-sky-400 underline-offset-2 hover:text-sky-300 hover:underline"
+        href="https://jellyfin.org/docs/general/server/plugins/#playback-reporting"
+        target="_blank"
+      >its entry in the official Jellyfin Docs</a>.
+    </p>
+    <p>
+      I will try to again offer a way to import {year}'s Rewind data into
+      Jellyfin Rewind {year + 1}, so that more information can be used and the
+      used data can be properly limited to the current year only.
+    </p>
+    <button
+      class="mx-auto mt-1 rounded-xl bg-[#00A4DC] px-5 py-2.5 font-semibold text-white transition hover:bg-[#0085B2] active:bg-[#0085B2]"
+      on:click={() => (playbackReportingDialogOpen = false)}
+    >Okay!</button>
   </div>
-  <button on:click={() => (playbackReportingDialogOpen = false)}>Okay!</button>
 </Modal>
