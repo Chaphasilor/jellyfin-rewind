@@ -1,12 +1,13 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
-  import { isAccuracyDisclaimerOpen, rewindReport } from "$lib/globals";
+  import { isAccuracyDisclaimerOpen, rewindReport, year } from "$lib/globals";
   import {
     type FeatureEvents,
     type FeatureProps,
     InformationSource,
   } from "$lib/types";
   import { type Component, onMount } from "svelte";
+  import RewindSidebar from "$lib/components/RewindSidebar.svelte";
   import TotalPlaytime from "./features/TotalPlaytime.svelte";
   import TopTrack from "./features/TopTrack.svelte";
   import TopTracks from "./features/TopTracks.svelte";
@@ -98,52 +99,67 @@
   let currentFeatureIndex = $state(0);
   let features: () => {
     component: Component<FeatureProps, FeatureEvents>;
+    label: string;
     skip?: boolean;
   }[] = () => [
     {
       component: Intro,
+      label: "Intro",
     },
     {
       component: JellyfinSourceDisclaimer,
+      label: "Data Source",
       skip: informationSource !== InformationSource.JELLYFIN,
     },
     {
       component: TotalPlaytime,
+      label: "Total Playtime",
     },
     {
       component: TopTrack,
+      label: "Top Track",
     },
     {
       component: TopTracks,
+      label: "Top Tracks",
     },
     {
       component: DaysListened,
+      label: "Days Listened",
     },
     {
       component: TopArtist,
+      label: "Top Artist",
     },
     {
       component: TopArtists,
+      label: "Top Artists",
     },
     {
       component: LibraryStats,
+      label: "Library Stats",
     },
     {
       component: TopAlbum,
+      label: "Top Album",
     },
     {
       component: TopAlbums,
+      label: "Top Albums",
     },
     {
       component: FeatureDelta,
+      label: "Listening Habits",
     },
     {
       skip: !$rewindReport?.jellyfinRewindReport?.tracks
         ?.forgottenFavoriteTracks[informationSource]?.length,
       component: ForgottenFavorites,
+      label: "Forgotten Favorites",
     },
     {
       component: TopGenres,
+      label: "Top Genres",
     },
     {
       skip: !extraFeatures().leastSkippedTracks ||
@@ -151,18 +167,29 @@
           informationSource
         ]?.length,
       component: LeastSkipped,
+      label: "Least Skipped",
     },
     {
       component: MostSkipped,
+      label: "Most Skipped",
     },
     //TODO most successive streams
     {
       component: Summary,
+      label: "Summary",
     },
     {
       component: Outro,
+      label: "Outro",
     },
   ];
+
+  const visibleFeatures = $derived(
+    features()
+      .map((feature, index) => ({ index, feature }))
+      .filter(({ feature }) => !feature.skip)
+      .map(({ index, feature }) => ({ index, label: feature.label })),
+  );
 
   const WHEEL_THRESHOLD = 20;
   const WHEEL_IDLE_MS = 120;
@@ -307,6 +334,14 @@
 
   function handleClick(event: MouseEvent) {
     if (Date.now() < suppressClickUntil) return;
+    if (
+      event.target instanceof Element &&
+      event.target.closest(
+        "button, a, input, textarea, select, label, [role='button'], [data-sidebar]",
+      )
+    ) {
+      return;
+    }
     if (event.clientY < window.innerHeight / 3) {
       prevFeature();
     } else {
@@ -432,6 +467,15 @@
         currentFeatureIndex -= 1;
       }
     }
+    featureInstances[currentFeatureIndex]?.onEnter?.();
+    featureInstances[oldPage]?.onExit?.();
+    scrollToActive();
+  }
+
+  function goToFeature(index: number) {
+    if (index === currentFeatureIndex) return;
+    const oldPage = currentFeatureIndex;
+    currentFeatureIndex = index;
     featureInstances[currentFeatureIndex]?.onEnter?.();
     featureInstances[oldPage]?.onExit?.();
     scrollToActive();
@@ -633,7 +677,26 @@
     doFade(0)();
   }
 
-  let soundMuted = $state(false);
+  const SOUND_MUTED_STORAGE_KEY = "soundMuted";
+
+  function readSoundMuted() {
+    try {
+      return localStorage.getItem(SOUND_MUTED_STORAGE_KEY) === "true";
+    } catch {
+      // no localStorage while prerendering
+      return false;
+    }
+  }
+
+  let soundMuted = $state(readSoundMuted());
+
+  $effect(() => {
+    try {
+      localStorage.setItem(SOUND_MUTED_STORAGE_KEY, String(soundMuted));
+    } catch {
+      // ignore if storage is unavailable
+    }
+  });
 
   onMount(() => {
     const root = document.documentElement;
@@ -704,6 +767,13 @@
     {/if}
   {/each}
 </div>
+
+<RewindSidebar
+  label={`Rewind ${$rewindReport?.jellyfinRewindReport?.year ?? year}`}
+  features={visibleFeatures}
+  currentIndex={currentFeatureIndex}
+  onSelect={goToFeature}
+/>
 
 <audio id="audio-player-1" loop></audio>
 <audio id="audio-player-2" loop></audio>

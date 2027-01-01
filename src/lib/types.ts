@@ -1025,3 +1025,22 @@ export interface OldGenre {
   lastPlayed: Date | string | null;
   totalPlayDuration: OldTotalPlayDuration;
 }
+
+export type SidebarItemStatus =
+  | "complete"
+  | "current"
+  // contains the current step as one of its children
+  | "active"
+  | "upcoming";
+
+export type SidebarItem = {
+  id: string;
+  label: string;
+  status: SidebarItemStatus;
+  onSelect?: () => void;
+  // Shown as a tooltip on items that can't be selected
+  disabledReason?: string;
+  children?: SidebarItem[];
+  expanded?: boolean;
+  onToggle?: () => void;
+};
