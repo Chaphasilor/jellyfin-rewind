@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import {
   advanceToFeature,
@@ -281,6 +281,10 @@ test.describe("rewind", () => {
     await page.getByRole("button", { name: /Download Your\s+Rewind Report/ })
       .click();
     const reportPath = await (await downloadPromise).path();
+    const report = JSON.parse(readFileSync(reportPath, "utf8"));
+    // simulate importing the report next year
+    report.jellyfinRewindReport.year -= 1;
+    writeFileSync(reportPath, JSON.stringify(report));
 
     // Start over, as a user would when coming back the next year.
     await page.goto("/welcome");
@@ -297,7 +301,7 @@ test.describe("rewind", () => {
 
     await advanceToFeature(page, "feature-11");
     const delta = page.locator("#feature-11");
-    await expect(delta).toContainText("than in 2026");
+    await expect(delta).toContainText("than in 2025");
     await expect(delta).not.toContainText("???");
   });
 
@@ -309,7 +313,7 @@ test.describe("rewind", () => {
     await launchRewind(page);
 
     const ids = await listFeatureIds(page);
-    expect(ids).not.toContain("feature-12");
+    expect(ids).toContain("feature-12");
     expect(ids).not.toContain("feature-14");
     expect(ids).toContain("feature-1");
 

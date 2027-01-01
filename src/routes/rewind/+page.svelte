@@ -146,9 +146,10 @@
       component: TopGenres,
     },
     {
-      skip: !$rewindReport?.jellyfinRewindReport?.tracks?.leastSkipped[
-        informationSource
-      ]?.length,
+      skip: !extraFeatures().leastSkippedTracks ||
+        !$rewindReport?.jellyfinRewindReport?.tracks?.leastSkipped[
+          informationSource
+        ]?.length,
       component: LeastSkipped,
     },
     {
