@@ -1,6 +1,7 @@
 import {
   downloadingProgress,
   generatingProgress,
+  playbackReportingAvailable,
   processingListensProgress,
   processingProgress,
   year,
@@ -614,9 +615,16 @@ export function reset() {
   deviceCache.flush();
   clientCache.flush();
   combinedDeviceClientCache.flush();
+  playbackCache.flush();
+  dayOfMonthCache.flush();
+  monthOfYearCache.flush();
+  dayOfWeekCache.flush();
+  hourOfDayCache.flush();
+  dayOfYearCache.flush();
   favorites.v = 0;
   generalCounter.v = new PlaybackCounter(normalCountersInit);
   skipped.v = 0;
+  playbackReportingAvailable.set(true);
 
   downloadingProgress.reset();
   processingProgress.reset();

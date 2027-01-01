@@ -139,7 +139,7 @@ export async function loadAudio(
   const params = {
     "UserId": jellyfin.userId,
     "DeviceId": jellyfin.deviceProfile.deviceId,
-    "api_key": jellyfin.token,
+    "ApiKey": jellyfin.token,
     "Container":
       `opus,webm|opus,mp3,aac,m4a|aac,m4b|aac,flac,webma,webm|webma,wav,ogg`, // limit to mp3 for best support
     "TranscodingContainer": `ts`,
@@ -247,6 +247,21 @@ export async function checkIfPlaybackReportingInstalled(): Promise<
     };
   }
 
+  if (
+    [`NotSupported`, `Malfunctioned`].includes(
+      playbackReportingPluginInstallation.Status,
+    )
+  ) {
+    return {
+      installed: true,
+      version: playbackReportingPluginInstallation.Version,
+      id: playbackReportingPluginInstallation.Id,
+      restartRequired: false,
+      disabled: false,
+      unsupported: true,
+    };
+  }
+
   const playbackReportingSettingsResponse = await fetch(
     `${jellyfin.baseurl}/System/Configuration/playback_reporting`,
     {
@@ -320,11 +335,13 @@ export async function installPlaybackReportingPlugin() {
 export async function enablePlaybackReportingPlugin(
   setup: PlaybackReportingSetupCheckResult["setup"],
 ) {
-  // TODO change these fallback values to the ones for Jellyfin 10.11
+  if (!setup?.id || !setup?.version) {
+    throw new Error(
+      `Couldn't enable Playback Reporting plugin! Plugin id or version unknown.`,
+    );
+  }
   const response = await fetch(
-    `${jellyfin.baseurl}/Plugins/${
-      setup?.id ?? `5c53438191a343cb907a35aa02eb9d2c`
-    }/${setup?.version ?? 16}/Enable`,
+    `${jellyfin.baseurl}/Plugins/${setup.id}/${setup.version}/Enable`,
     {
       method: `POST`,
       headers: {
@@ -424,8 +441,8 @@ function inspectPlaybackReportingSetup(
   } else if (playbackReportingSetup.disabled) {
     return PlaybackReportingIssueAction.ENABLE_PLUGIN;
   } else if (
-    playbackReportingSetup.version &&
-    (playbackReportingSetup?.version ?? 0) < 16
+    playbackReportingSetup.unsupported ||
+    parseInt(playbackReportingSetup.version ?? "") < 16
   ) {
     return PlaybackReportingIssueAction.UPDATE_PLUGIN;
   } else if (
