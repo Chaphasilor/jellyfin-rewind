@@ -87,7 +87,7 @@
         </p>
       {:else}
         <button
-          class="px-2 py-1 rounded-lg text-sm border-[#00A4DC] border-2 hover:bg-[#0085B2] font-medium text-gray-200 mt-8 flex flex-row gap-4 items-center mx-auto hover:text-white"
+          class="px-2 py-1 rounded-lg text-sm border-2 font-medium border-gray-400 hover:bg-gray-300 border-2 hover:bg-[#0085B2] font-medium text-gray-200 hover:text-white mt-8 flex flex-row gap-4 items-center mx-auto"
           on:click={() => goto("/loading")}
         >
           <span>Continue without last year's report</span>

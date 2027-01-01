@@ -26,6 +26,6 @@
   </button>
 </div>
 
-<Modal open={modalOpen}>
+<Modal bind:open={modalOpen}>
   {@render children()}
 </Modal>
