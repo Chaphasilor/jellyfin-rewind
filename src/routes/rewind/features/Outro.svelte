@@ -29,9 +29,11 @@
     const link = document.createElement("a");
     link.download = filename;
     link.href = window.URL.createObjectURL(data);
-    link.dataset.downloadurl = ["application/json", link.download, link.href].join(
-      ":",
-    );
+    link.dataset.downloadurl = [
+      "application/json",
+      link.download,
+      link.href,
+    ].join(":");
     const evt = new MouseEvent("click", {
       view: window,
       bubbles: true,
@@ -62,17 +64,16 @@
 </script>
 
 <div class="slide">
-  <h2
-    class="slide-title font-semibold text-gray-100"
-  >
-    That was
-  </h2>
+  <h2 class="slide-title font-semibold text-gray-100">That was</h2>
 
   <div class="mt-[clamp(0.25rem,2dvh,1rem)] w-full flex flex-col items-center">
     <JellyfinRewindLogo
       class="[--logo-margin:0] [--logo-max-width:clamp(110px,24dvh,200px)]"
     />
   </div>
+  <h2 class="text-3xl font-medium">
+    <b>{year}</b>
+  </h2>
 
   <div
     class="slide-copy flex flex-col gap-1 font-medium text-gray-400 mt-[clamp(0.4rem,3dvh,2rem)] w-5/6 mx-auto"
