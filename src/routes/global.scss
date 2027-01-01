@@ -210,6 +210,22 @@ input {
   }
 }
 
+// PageTransition briefly renders the outgoing and incoming pages at the same
+// time. Stack them in one grid cell and clip the fly animation so they never
+// make the document scrollable (which would flash a scrollbar and shift the
+// centered layout on desktop).
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  min-height: 100dvh;
+  overflow: clip;
+
+  > .content {
+    grid-area: 1 / 1;
+  }
+}
+
 .noScrollBar {
   overflow-y: hidden;
   -ms-overflow-style: none; /* IE and Edge */

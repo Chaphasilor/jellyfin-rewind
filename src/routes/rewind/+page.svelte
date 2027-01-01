@@ -1,6 +1,6 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
-  import { rewindReport } from "$lib/globals";
+  import { isAccuracyDisclaimerOpen, rewindReport } from "$lib/globals";
   import {
     type FeatureEvents,
     type FeatureProps,
@@ -352,6 +352,29 @@
     }
   }
 
+  const NEXT_FEATURE_KEYS = ["ArrowRight", "ArrowDown"];
+  const PREVIOUS_FEATURE_KEYS = ["ArrowLeft", "ArrowUp"];
+
+  function handleKeydown(event: KeyboardEvent) {
+    if (event.defaultPrevented || event.repeat) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if ($isAccuracyDisclaimerOpen) return;
+    const target = event.target as HTMLElement | null;
+    if (
+      target?.isContentEditable ||
+      /^(input|textarea|select)$/i.test(target?.tagName ?? "")
+    ) {
+      return;
+    }
+    if (NEXT_FEATURE_KEYS.includes(event.key)) {
+      event.preventDefault();
+      nextFeature();
+    } else if (PREVIOUS_FEATURE_KEYS.includes(event.key)) {
+      event.preventDefault();
+      prevFeature();
+    }
+  }
+
   let featureInstances: Record<number, FeatureEvents> = {};
   let ignoreScrollEventsUntil = 0;
 
@@ -645,6 +668,7 @@
   on:focus={scrollToActive}
   on:blur={scrollToActive}
   on:scroll={handleWindowScroll}
+  on:keydown={handleKeydown}
 />
 
 {#snippet renderFeature(

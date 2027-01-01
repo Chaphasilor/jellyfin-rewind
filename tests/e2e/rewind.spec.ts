@@ -158,6 +158,37 @@ test.describe("rewind", () => {
     await expect(page.locator(`#${ids[0]}`)).toBeInViewport({ ratio: 0.6 });
   });
 
+  test("navigates forward and backward with the arrow keys", async ({ page, jellyfinServer }) => {
+    await reachRewind(page, jellyfinServer);
+    const ids = await listFeatureIds(page);
+
+    await page.keyboard.press("ArrowRight");
+    await expect(page.locator(`#${ids[1]}`)).toBeInViewport({ ratio: 0.6 });
+    await page.keyboard.press("ArrowDown");
+    await expect(page.locator(`#${ids[2]}`)).toBeInViewport({ ratio: 0.6 });
+
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.locator(`#${ids[1]}`)).toBeInViewport({ ratio: 0.6 });
+    await page.keyboard.press("ArrowUp");
+    await expect(page.locator(`#${ids[0]}`)).toBeInViewport({ ratio: 0.6 });
+
+    await page.keyboard.press("Control+ArrowRight");
+    await expect(page.locator(`#${ids[0]}`)).toBeInViewport({ ratio: 0.6 });
+  });
+
+  test("ignores arrow keys while the accuracy disclaimer is open", async ({ page, jellyfinServer }) => {
+    await reachRewind(page, jellyfinServer);
+    const ids = await listFeatureIds(page);
+
+    await page.getByRole("button", { name: "Accuracy Disclaimer" }).click();
+    await expect(page.getByText("not possible to limit the data to 2026"))
+      .toBeVisible();
+
+    await page.keyboard.press("ArrowRight");
+    await expect(page.locator(`#${ids[0]}`)).toBeInViewport({ ratio: 0.6 });
+    await expect(page.locator(`#${ids[1]}`)).not.toBeInViewport({ ratio: 0.6 });
+  });
+
   test("opens and closes the accuracy disclaimer from the intro", async ({ page, jellyfinServer }) => {
     await reachRewind(page, jellyfinServer);
     await page.getByRole("button", { name: "Accuracy Disclaimer" }).click();

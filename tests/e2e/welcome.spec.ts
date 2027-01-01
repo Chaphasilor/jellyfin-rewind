@@ -26,6 +26,69 @@ test.describe("welcome page", () => {
     await expect(page.getByRole("heading", { name: "Login" })).toBeVisible();
   });
 
+  test("does not show a scrollbar while transitioning to the login page", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/welcome");
+
+    type TransitionMetrics = {
+      maxScrollHeight: number;
+      minClientWidth: number;
+      sawTransition: boolean;
+      done: boolean;
+    };
+    await page.evaluate(() => {
+      const html = document.documentElement;
+      const state: TransitionMetrics = {
+        maxScrollHeight: html.scrollHeight,
+        minClientWidth: html.clientWidth,
+        sawTransition: false,
+        done: false,
+      };
+      (window as unknown as { __transitionMetrics: TransitionMetrics })
+        .__transitionMetrics = state;
+      const start = performance.now();
+      const sample = () => {
+        state.maxScrollHeight = Math.max(state.maxScrollHeight, html.scrollHeight);
+        state.minClientWidth = Math.min(state.minClientWidth, html.clientWidth);
+        const contentCount = document.querySelectorAll("main > .content")
+          .length;
+        if (contentCount > 1) state.sawTransition = true;
+        if (
+          (state.sawTransition && contentCount === 1) ||
+          performance.now() - start > 5000
+        ) {
+          state.done = true;
+          return;
+        }
+        requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+
+    await page.getByRole("button", { name: "Proceed to Login" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+
+    const metrics = await page.evaluate(async () => {
+      const state = (window as unknown as {
+        __transitionMetrics: TransitionMetrics;
+      }).__transitionMetrics;
+      while (!state.done) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      return {
+        maxScrollHeight: state.maxScrollHeight,
+        minClientWidth: state.minClientWidth,
+        sawTransition: state.sawTransition,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+      };
+    });
+
+    expect(metrics.sawTransition).toBe(true);
+    expect(metrics.maxScrollHeight).toBeLessThanOrEqual(metrics.viewportHeight);
+    expect(metrics.minClientWidth).toBe(metrics.viewportWidth);
+  });
+
   test("shows the stored session and allows logging out", async ({ page }) => {
     await signInWithStoredSession(page, ADMIN_TOKEN);
     await page.goto("/welcome");

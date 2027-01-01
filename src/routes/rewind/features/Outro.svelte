@@ -15,10 +15,9 @@
   let rewindReportDownloaded = $state(false);
 
   function download() {
-    const filename =
-      `jellyfin-rewind-report-${$rewindReport.jellyfinRewindReport.year}_for-${
-        jellyfin.user?.name ?? ``
-      }_${new Date().toISOString().slice(0, 10)}.json`;
+    const filename = `jellyfin-rewind-report-${$rewindReport.jellyfinRewindReport.year}_for-${
+      jellyfin.user?.name ?? ``
+    }_${new Date().toISOString().slice(0, 10)}.json`;
     const data = new Blob([JSON.stringify($rewindReport)], {
       type: "text/json",
     });
@@ -49,10 +48,8 @@
     });
   }
 
-  export function onEnter() {
-  }
-  export function onExit() {
-  }
+  export function onEnter() {}
+  export function onExit() {}
 
   let closeModalOpen = $state(false);
 
@@ -94,9 +91,9 @@
     class="flex flex-col gap-4 text-lg font-medium leading-6 text-gray-500 text-gray-400 mt-3 w-5/6 mx-auto text-center"
   >
     <p class="">
-      and <span class="font-bold text-orange-600"
-      >store it until next year</span> because it might help to show you even
-      more insights next time around!
+      and <span class="font-bold text-orange-600">
+        store it until next year
+      </span> because it might help to show you even more insights next time around!
     </p>
     <p class="">
       We'd love to hear your feedback on <a
@@ -104,12 +101,14 @@
         href="https://github.com/Chaphasilor/jellyfin-rewind/issues"
         target="_blank"
         on:click|stopPropagation={() => {}}
-      >GitHub</a>!<br />Feel free to leave suggestions or report bugs :)
+      >
+        GitHub
+      </a>!<br />Feel free to leave suggestions or report bugs :)
     </p>
     <p>
-      See you next year!<br>
+      See you next year!<br />
       <span class="italic right-0 bottom-0">
-        - Chaphasilor, Floschy, 1hitsong, and all other contributors
+        - Chaphasilor & all contributors
       </span>
     </p>
   </div>
@@ -119,9 +118,8 @@
   <h1>Thanks for checking out the {year} rewind!</h1>
   {#if !rewindReportDownloaded}
     <p>
-      You havent yet downloaded the rewind, so you can compare {year} to {
-        year + 1
-      }
+      You havent yet downloaded the rewind, so you can compare {year} to {year +
+        1}
     </p>
     <p>Do you want to close the rewind without saving?</p>
     <button
@@ -140,21 +138,27 @@
       I want to be sure!
     </button>
   {/if}
-  <br>
-  <br>
-  <br>
+  <br />
+  <br />
+  <br />
   <button
     class="px-3 py-2 rounded-lg bg-white/10 active:bg-white/20 touch-manipulation"
-    on:click={() => closeModalOpen = false}
-  >Dont Close</button>
-  <br>
-  <br>
+    on:click={() => (closeModalOpen = false)}
+  >
+    Dont Close
+  </button>
+  <br />
+  <br />
   <button
     class="px-3 py-2 rounded-lg bg-white/10 active:bg-white/20 touch-manipulation"
     on:click={() => close()}
-  >Close</button>
+  >
+    Close
+  </button>
   <button
     class="px-3 py-2 rounded-lg bg-white/10 active:bg-white/20 touch-manipulation"
     on:click={() => close(true)}
-  >Close & Logout</button>
+  >
+    Close & Logout
+  </button>
 </Modal>
