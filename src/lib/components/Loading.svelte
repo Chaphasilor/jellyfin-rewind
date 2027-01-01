@@ -18,47 +18,96 @@
     : Math.round(($current / Math.max($max, 1)) * 100);
 </script>
 
-{#if started}
-  <div class="step">
-    <h4 class="step-title" class:completed>
-      {name}<span class="status-icon" aria-hidden="true">
-        <span class="dots" class:done={completed}>...</span>
-        <span class="check" class:done={completed}>
-          <CheckmarkIcon />
+<div class="step-collapse" class:open={started}>
+  <div class="step-inner">
+    <div class="step">
+      <h4 class="step-title" class:completed>
+        {name}<span class="status-icon" aria-hidden="true">
+          <span class="dots" class:done={completed}>...</span>
+          <span class="check" class:done={completed}>
+            <CheckmarkIcon />
+          </span>
         </span>
-      </span>
-    </h4>
+      </h4>
 
-    <!--
-      Finished steps are dropped from the DOM instead of being animated shut.
-      Collapsing them relies on layout animations, which stall whenever the main
-      thread is busy (e.g. while the report is generated) and leave a gap.
-    -->
-    {#if !completed}
-      <div class="details">
-        {#if indeterminate}
-          <div class="mt-4 flex justify-center">
-            <Spinner sizeClass="size-8" />
-          </div>
-        {:else}
-          <div class="progress">
-            <p class="mt-4 font-mono tabular-nums">{$current} / {$max}</p>
-            <div class="barbg">
-              <div class="percent tabular-nums">
-                {percent}%
+      <div class="details-collapse" class:collapsed={completed}>
+        <div class="details-inner">
+          <div class="details">
+            {#if indeterminate}
+              <div class="mt-4 flex justify-center">
+                <Spinner sizeClass="size-8" />
               </div>
-              <div class="barfg" style={`width: ${percent}%; transition: width 0.3s ease;`}></div>
-            </div>
+            {:else}
+              <div class="progress">
+                <p class="mt-4 font-mono tabular-nums">{$current} / {$max}</p>
+                <div class="barbg">
+                  <div class="percent tabular-nums">
+                    {percent}%
+                  </div>
+                  <div
+                    class="barfg"
+                    style={`width: ${percent}%; transition: width 0.3s ease;`}
+                  ></div>
+                </div>
+              </div>
+            {/if}
           </div>
-        {/if}
+        </div>
       </div>
-    {/if}
+    </div>
   </div>
-{/if}
+</div>
 
 <style>
+  .step-collapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transform: translateY(0.75rem);
+    transition:
+      grid-template-rows 450ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 300ms ease,
+      transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .step-collapse.open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .step-inner {
+    min-height: 0;
+    overflow: hidden;
+  }
+
   .step {
-    margin-bottom: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .details-collapse {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 350ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .details-collapse.collapsed {
+    grid-template-rows: 0fr;
+  }
+
+  .details-inner {
+    min-height: 0;
+    overflow: hidden;
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+      opacity 250ms ease,
+      transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .details-collapse.collapsed .details-inner {
+    opacity: 0;
+    transform: translateY(-0.5rem);
   }
 
   .step-title {

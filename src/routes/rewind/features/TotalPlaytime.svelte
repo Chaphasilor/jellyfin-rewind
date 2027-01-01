@@ -1,7 +1,6 @@
 <script lang="ts">
   import Chart from "chart.js/auto";
   import { isAccuracyDisclaimerOpen, rewindReport } from "$lib/globals";
-  import { onMount } from "svelte";
   import type { FeatureProps } from "$lib/types";
   import { showAsNumber } from "$lib/utility/format";
   import Unavailable from "$lib/components/Unavailable.svelte";
@@ -160,10 +159,6 @@
     // destroyPlayTimeByMonthChart();
     doPollCanvas = false;
   }
-
-  onMount(() => {
-    showPlaytimeByMonthChart();
-  });
 </script>
 
 <div class="relative flex h-dvh flex-col text-center pt-10">

@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { FeatureProps } from "$lib/types";
   import { rewindReport } from "$lib/globals";
-  import { onMount } from "svelte";
   import { showAsNumber } from "$lib/utility/format";
   import { Spring } from "svelte/motion";
   import Unavailable from "$lib/components/Unavailable.svelte";
@@ -39,15 +38,6 @@
       });
     }, 500);
   }
-
-  onMount(() => {
-    if (extraFeatures().totalMusicDays) {
-      musicDays.set(0, {
-        instant: true,
-      });
-      onEnter();
-    }
-  });
 </script>
 
 <div class="text-center pt-10">
