@@ -559,10 +559,10 @@ export async function renderSummaryImage(data: SummaryImageData) {
       const cx = innerX + (innerW * (index + 0.5)) / deltaItems.length;
       ctx.fillStyle = "#00A4DC";
       ctx.font = `700 30px ${CANVAS_FONT}`;
-      ctx.fillText(formatCount(Math.round(item.value)), cx, cursorY + 74);
+      ctx.fillText(formatCount(Math.round(item.value)), cx, cursorY + 36);
       ctx.fillStyle = "#d1d5db";
       ctx.font = `500 20px ${CANVAS_FONT}`;
-      ctx.fillText(item.label, cx, cursorY + 104);
+      ctx.fillText(item.label, cx, cursorY + 70);
     });
     cursorY += deltaRowH + gap;
   }
