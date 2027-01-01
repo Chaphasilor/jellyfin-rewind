@@ -6,6 +6,7 @@ on:
       - "**"
     tags:
       - "*.*.*"
+  pull_request:
 
 jobs:
   check:
@@ -26,13 +27,16 @@ jobs:
         run: deno task check
 
       - name: Install Playwright browsers
+        if: github.event_name == 'pull_request'
         run: npx playwright install --with-deps chromium
 
       - name: End-to-end tests
+        if: github.event_name == 'pull_request'
         run: deno task test:e2e
 
   docker:
     needs: check
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Docker meta
