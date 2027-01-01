@@ -115,6 +115,12 @@
     content="Review Your Music of {year}. A 'Spotify Wrapped'-like app made for people who use Jellyfin for listening to music!"
   />
   <meta property="og:locale" content="en_US" />
+  <!-- umami -->
+  <script
+    async
+    src="https://eu.umami.is/script.js"
+    data-website-id="015a50c3-f758-43b0-bc96-a974d8395346"
+  ></script>
 </svelte:head>
 
 <div class="max-w-2xl mx-auto">
