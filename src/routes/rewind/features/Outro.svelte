@@ -8,11 +8,15 @@
   import Modal from "$lib/components/Modal.svelte";
   import jellyfin from "$lib/jellyfin";
   import DownloadIcon from "$lib/components/icons/DownloadIcon.svelte";
+  import {
+    isRewindReportDownloaded,
+    setRewindReportDownloaded,
+  } from "$lib/utility/reportStorage";
 
   const { informationSource, rankingMetric, extraFeatures }: FeatureProps =
     $props();
 
-  let rewindReportDownloaded = $state(false);
+  let rewindReportDownloaded = $state(isRewindReportDownloaded());
 
   function download() {
     const filename = `jellyfin-rewind-report-${$rewindReport.jellyfinRewindReport.year}_for-${
@@ -38,6 +42,7 @@
     link.remove();
 
     rewindReportDownloaded = true;
+    setRewindReportDownloaded(true);
   }
   function close(logout: boolean = false) {
     if (logout) {
@@ -114,7 +119,7 @@
   </div>
 </div>
 
-<Modal open={closeModalOpen}>
+<Modal bind:open={closeModalOpen}>
   <h1>Thanks for checking out the {year} rewind!</h1>
   {#if !rewindReportDownloaded}
     <p>

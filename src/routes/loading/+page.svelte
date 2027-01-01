@@ -12,6 +12,7 @@
   } from "$lib/globals";
   import processing from "$lib/jellyfin/queries/local/processing";
   import { processingResultToRewindReport } from "$lib/utility/convert";
+  import { saveRewindReport } from "$lib/utility/reportStorage";
   import JellyfinRewindLogo from "$lib/components/JellyfinRewindLogo.svelte";
   import jellyfin from "$lib/jellyfin";
   import type { JellyfinResponse_SystemInfoPublic } from "$lib/types";
@@ -68,6 +69,7 @@
         return;
       }
       rewindReport.set(conversionResult.data);
+      saveRewindReport(conversionResult.data);
 
       // keep the spinner readable, then let the checkmark settle before leaving
       await waitForMinimumDisplayTime(generatingShownAt, 700);

@@ -1,5 +1,6 @@
 import { version } from "$app/environment";
 import { endSql as endExclusiveSql, startSql } from "$lib/globals.ts";
+import { deleteRewindReport } from "$lib/utility/reportStorage.ts";
 import type {
   JellyfinResponse_QuickConnectResult,
   JellyfinResponse_SystemInfoPublic,
@@ -585,6 +586,7 @@ class Jellyfin {
     this.lastLoginUsedQuickConnect = false;
     sessionStorage.removeItem("lastLoginUsedQuickConnect");
     localStorage.removeItem("session");
+    deleteRewindReport();
     logAndReturn("terminate", "jellyfin object reset");
   }
 
