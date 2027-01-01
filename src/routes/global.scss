@@ -357,13 +357,35 @@ main {
   color: rgb(209 213 219);
 }
 
+// Items on a blurred cover: the cover is dimmed (dark:brightness-55 on the
+// backdrop), so lift the text as well and add a soft shadow for bright spots.
+@media (prefers-color-scheme: dark) {
+  .ranked-item:has(> .ranked-item-backdrop) {
+    color: rgb(255 255 255);
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+
+    .ranked-item-subtitle {
+      color: rgb(243 244 246);
+    }
+
+    .ranked-item-meta {
+      color: rgb(229 231 235);
+    }
+  }
+}
+
 // Ranks 6+ continue in two columns below the top 5 and get whatever height is
-// left, so they never push the slide past the viewport.
+// left, so they never push the slide past the viewport. They run down the left
+// column first, then the right one; the row count is half the item count
+// (rounded up) so both columns are used even for short lists.
 .ranked-list-extra {
-  display: flex;
+  --extra-rows: 1;
+  display: grid;
   flex: 1 1 0;
-  flex-flow: column wrap;
-  align-content: flex-start;
+  grid-auto-flow: column;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(var(--extra-rows), auto);
+  align-content: start;
   width: 100%;
   min-height: 0;
   overflow-y: auto;
@@ -375,8 +397,12 @@ main {
     display: none;
   }
 
-  > li {
-    width: 50%;
+  // CSS can't count children, so derive ceil(count / 2) from the highest
+  // present odd child; later rules win, so the largest match applies.
+  @for $rows from 2 through 25 {
+    &:has(> li:nth-child(#{2 * $rows - 1})) {
+      --extra-rows: #{$rows};
+    }
   }
 }
 

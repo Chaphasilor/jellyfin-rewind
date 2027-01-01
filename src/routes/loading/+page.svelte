@@ -33,6 +33,9 @@
       : Promise.resolve();
   }
 
+  // matches the open transition of the steps in Loading.svelte
+  const STEP_EXPAND_MS = 500;
+
   function nextPaint() {
     return new Promise((resolve) => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
@@ -60,8 +63,11 @@
       // The last step starts as soon as the pipeline above finishes, so let the
       // browser paint it before the (blocking) report generation begins.
       // Otherwise it is already on the launch page before it could ever show up.
+      // The step's expand animation runs on the main thread, so also wait for
+      // it to finish; otherwise it freezes half-open and crops the spinner.
       const generatingShownAt = Date.now();
       await nextPaint();
+      await new Promise((resolve) => setTimeout(resolve, STEP_EXPAND_MS));
       const conversionResult = await processingResultToRewindReport(result.data);
       if (!conversionResult.success) {
         console.error("Failed to convert", conversionResult.reason);

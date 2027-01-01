@@ -521,7 +521,9 @@
     inactivePlayer.setAttribute(`data-active`, `true`);
     await loadAudio(inactivePlayer, trackInfo);
 
-    if (!soundMuted) {
+    // While unfocused, only queue the track; regaining focus starts it.
+    if (!soundMuted && !pausedForFocusLoss) {
+      const generation = ++fadeGeneration;
       inactivePlayer.volume = 0;
       activePlayer.volume = 1;
       // play() rejects if playback is paused before it starts
@@ -541,6 +543,7 @@
       fadeStepsIn.unshift(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
       const doFade = (stepIndex: number) => () => {
+        if (generation !== fadeGeneration) return;
         try {
           inactivePlayer.volume = fadeStepsIn[stepIndex];
           activePlayer.volume = fadeStepsOut[stepIndex] || 0;
@@ -568,6 +571,10 @@
     }
   }
 
+  // Bumped by every fade so that a newer fade cancels the pending steps of an
+  // older one (e.g. quickly leaving and returning to the window).
+  let fadeGeneration = 0;
+
   // fade both tracks out over 1000ms
   function pausePlayback() {
     const player1: HTMLAudioElement | null = document.querySelector(
@@ -592,8 +599,25 @@
       activePlayer = player1;
       inactivePlayer = player2;
     }
-    activePlayer.setAttribute(`data-active`, `true`);
-    inactivePlayer.setAttribute(`data-active`, `false`);
+    // fadeToNextTrack already marks the incoming player; during a crossfade
+    // both players are playing, so don't overwrite that mark with a guess.
+    if (
+      player1.getAttribute(`data-active`) !== `true` &&
+      player2.getAttribute(`data-active`) !== `true`
+    ) {
+      activePlayer.setAttribute(`data-active`, `true`);
+      inactivePlayer.setAttribute(`data-active`, `false`);
+    }
+
+    const generation = ++fadeGeneration;
+
+    // Background tabs throttle timers, which would drag the fade out for
+    // seconds, so stop right away when the page is hidden.
+    if (document.hidden) {
+      player1.pause();
+      player2.pause();
+      return;
+    }
 
     player1.volume = 1;
     player2.volume = 1;
@@ -605,6 +629,7 @@
       .map((_, i) => Number((1 - i * fadePerStep).toFixed(2)));
 
     const doFade = (stepIndex: number) => () => {
+      if (generation !== fadeGeneration) return;
       try {
         player1.volume = fadeSteps[stepIndex];
         player2.volume = fadeSteps[stepIndex];
@@ -654,6 +679,7 @@
       activePlayer = player2;
     }
 
+    const generation = ++fadeGeneration;
     activePlayer.volume = 0;
     activePlayer.play().catch(() => {});
 
@@ -664,6 +690,7 @@
       .map((_, i) => Number((i * fadePerStep).toFixed(2)));
 
     const doFade = (stepIndex: number) => () => {
+      if (generation !== fadeGeneration) return;
       try {
         activePlayer.volume = fadeSteps[stepIndex];
 
@@ -695,6 +722,30 @@
   }
 
   let soundMuted = $state(readSoundMuted());
+
+  let pausedForFocusLoss = false;
+
+  function handleFocusLost() {
+    scrollToActive();
+    if (pausedForFocusLoss) return;
+    pausedForFocusLoss = true;
+    if (!soundMuted) pausePlayback();
+  }
+
+  function handleFocusRegained() {
+    scrollToActive();
+    if (!pausedForFocusLoss || document.hidden || !document.hasFocus()) return;
+    pausedForFocusLoss = false;
+    if (!soundMuted) resumePlayback();
+  }
+
+  function handleVisibilityChange() {
+    if (document.hidden) {
+      handleFocusLost();
+    } else {
+      handleFocusRegained();
+    }
+  }
 
   $effect(() => {
     try {
@@ -731,11 +782,12 @@
   on:touchend={handleTouchEnd}
   on:touchcancel={handleTouchCancel}
   on:fullscreenchange={scrollToActive}
+  on:visibilitychange={handleVisibilityChange}
 />
 <svelte:window
   on:resize={scrollToActive}
-  on:focus={scrollToActive}
-  on:blur={scrollToActive}
+  on:focus={handleFocusRegained}
+  on:blur={handleFocusLost}
   on:scroll={handleWindowScroll}
   on:keydown={handleKeydown}
 />

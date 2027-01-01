@@ -107,7 +107,7 @@
           </div>
         </div>
         <div
-          class="absolute -left-2 blur-xl saturate-200 brightness-100 w-full h-full z-[-1]"
+          class="absolute -left-2 ranked-item-backdrop blur-xl saturate-200 brightness-100 dark:brightness-55 w-full h-full z-[-1]"
         >
           <img
             id={`top-albums-background-image-${index}`}

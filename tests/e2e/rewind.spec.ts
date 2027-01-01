@@ -293,6 +293,36 @@ test.describe("rewind", () => {
     await expect(volumeToggle.locator("svg.icon-tabler-volume")).toBeVisible();
   });
 
+  test("pauses playback while the window is unfocused and resumes after", async ({ page, jellyfinServer }) => {
+    await reachRewind(page, jellyfinServer);
+    await nextSlide(page, "feature-2");
+    await nextSlide(page, "feature-3");
+
+    const anyPlaying = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll<HTMLAudioElement>("audio")].some((
+          audio,
+        ) => !audio.paused)
+      );
+    await expect.poll(anyPlaying).toBe(true);
+
+    await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+    await expect.poll(anyPlaying, { timeout: 3000 }).toBe(false);
+
+    // navigating while unfocused must not start playback
+    await page.evaluate(() =>
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+      )
+    );
+    await expect(page.locator("#feature-4")).toBeInViewport({ ratio: 0.6 });
+    await page.waitForTimeout(1500);
+    expect(await anyPlaying()).toBe(false);
+
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect.poll(anyPlaying).toBe(true);
+  });
+
   test("closes the rewind with the toolbar button", async ({ page, jellyfinServer }) => {
     await reachRewind(page, jellyfinServer);
     await nextSlide(page, "feature-2");
