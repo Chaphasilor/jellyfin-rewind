@@ -1,6 +1,7 @@
 import {
   ADMIN_TOKEN,
   expect,
+  expectLaunchPageReady,
   launchRewind,
   processReportAndReachLaunch,
   signInWithStoredSession,
@@ -31,9 +32,7 @@ test.describe("launch page", () => {
     await page.waitForLoadState("networkidle");
 
     await expect(page).toHaveURL(/\/launch$/);
-    await expect(
-      page.getByRole("heading", { name: "Your Rewind Report is ready!" }),
-    ).toBeVisible();
+    await expectLaunchPageReady(page);
   });
 
   test("ignores a stored report from a different year", async ({ page, jellyfinServer }) => {
@@ -57,9 +56,6 @@ test.describe("launch page", () => {
     jellyfinServer.devices = [];
     await startAsAdmin(page);
     await processReportAndReachLaunch(page);
-    await expect(
-      page.getByRole("heading", { name: "Your Rewind Report is ready!" }),
-    ).toBeVisible();
 
     await launchRewind(page);
     await expect(page.locator("#feature-0")).toContainText("Welcome to");

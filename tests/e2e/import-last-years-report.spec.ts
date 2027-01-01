@@ -34,8 +34,9 @@ test.describe("import last year's report page", () => {
   test("continues without last year's report and generates the rewind", async ({ page }) => {
     await processReportAndReachLaunch(page);
     await expect(
-      page.getByRole("heading", { name: "Your Rewind Report is ready!" }),
+      page.getByRole("button", { name: /Launch Jellyfin Rewind 2026/ }),
     ).toBeVisible();
+    await expect(page.getByText("minutes listened in 2026")).toBeVisible();
   });
 
   test("imports last year's report and feeds it into the delta", async ({ page }) => {

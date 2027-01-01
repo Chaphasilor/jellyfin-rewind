@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { expect, type Page, test as base } from "@playwright/test";
 import {
   advanceToFeature,
+  expectLaunchPageReady,
   listFeatureIds,
   trackResponses,
   waitForPageTransition,
@@ -90,9 +91,7 @@ test("logs in as admin against a real Jellyfin server and renders the full repor
   })
     .click();
   await expect(page).toHaveURL(/\/launch$/, { timeout: 300_000 });
-  await expect(
-    page.getByRole("heading", { name: "Your Rewind Report is ready!" }),
-  ).toBeVisible();
+  await expectLaunchPageReady(page);
 
   await page.getByRole("button", { name: /Launch Jellyfin Rewind/ }).click();
   await expect(page).toHaveURL(/\/rewind$/);
@@ -127,7 +126,9 @@ test("logs in as admin against a real Jellyfin server and renders the full repor
   await expect(topTrack).toContainText(expectations.topTrackArtist);
 
   await advanceToFeature(page, "feature-16");
-  await expect(page.locator("#feature-16")).toContainText("admin's");
+  const summary = page.locator("#feature-16");
+  await expect(summary).toContainText("admin");
+  await expect(summary).toContainText("Jellyfin Rewind 2026 Report");
 
   await advanceToFeature(page, "feature-17");
   const downloadPromise = page.waitForEvent("download");
@@ -205,7 +206,9 @@ test("a non-admin login is redirected through the admin login to the target user
   await expect(page.locator("#feature-0")).toBeInViewport({ ratio: 0.6 });
 
   await advanceToFeature(page, "feature-16");
-  await expect(page.locator("#feature-16")).toContainText("alice's");
+  const summary = page.locator("#feature-16");
+  await expect(summary).toContainText("alice");
+  await expect(summary).toContainText("Jellyfin Rewind 2026 Report");
 
   expect(pageErrors).toEqual([]);
 });

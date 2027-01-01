@@ -112,7 +112,7 @@ test.describe("rewind", () => {
         "Skipped Song",
       ],
       "feature-16": [
-        "admin's",
+        "admin",
         "Report",
         "2026",
         "minutes listened",

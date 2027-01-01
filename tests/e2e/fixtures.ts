@@ -199,6 +199,13 @@ export async function advanceToFeature(page: Page, targetId: string) {
   }
 }
 
+/** Waits for the launch page's story preview card to render. */
+export async function expectLaunchPageReady(page: Page) {
+  await expect(page.getByRole("button", { name: /Launch Jellyfin Rewind/ }))
+    .toBeVisible();
+  await expect(page.getByText(/minutes listened in/)).toBeVisible();
+}
+
 export async function processReportAndReachLaunch(page: Page) {
   await expect(page).toHaveURL(/\/importLastYearsReport$/);
   await page.getByRole("button", {
@@ -206,8 +213,7 @@ export async function processReportAndReachLaunch(page: Page) {
   })
     .click();
   await expect(page).toHaveURL(/\/launch$/);
-  await expect(page.getByRole("button", { name: /Launch Jellyfin Rewind/ }))
-    .toBeVisible();
+  await expectLaunchPageReady(page);
 }
 
 export async function launchRewind(page: Page) {

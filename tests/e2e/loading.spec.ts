@@ -17,9 +17,6 @@ test.describe("loading page", () => {
     jellyfinServer.devices = [];
     await startAsAdmin(page);
     await processReportAndReachLaunch(page);
-    await expect(
-      page.getByRole("heading", { name: "Your Rewind Report is ready!" }),
-    ).toBeVisible();
     expect(jellyfinServer.unexpectedRequests).toEqual([]);
   });
 
