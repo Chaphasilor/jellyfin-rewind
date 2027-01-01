@@ -23,13 +23,13 @@
       jellyfin.user?.name ?? ``
     }_${new Date().toISOString().slice(0, 10)}.json`;
     const data = new Blob([JSON.stringify($rewindReport)], {
-      type: "text/json",
+      type: "application/json",
     });
 
     const link = document.createElement("a");
     link.download = filename;
     link.href = window.URL.createObjectURL(data);
-    link.dataset.downloadurl = ["text/json", link.download, link.href].join(
+    link.dataset.downloadurl = ["application/json", link.download, link.href].join(
       ":",
     );
     const evt = new MouseEvent("click", {

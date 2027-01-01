@@ -37,7 +37,7 @@
         type="file"
         id="import-file"
         class="hidden"
-        accept=".json"
+        accept=".json,application/json,text/plain,application/octet-stream"
         on:change={async (e) => {
           console.info(`Importing file...`);
           const input = e.target;

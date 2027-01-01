@@ -85,7 +85,7 @@
         type="file"
         id="import-file"
         class="hidden"
-        accept=".txt,.json,.jsonl"
+        accept=".txt,.json,.jsonl,text/plain,application/json,application/octet-stream"
         on:change={async (e) => {
           console.info(`Importing offline playback...`);
           const input = e.target;
