@@ -62,6 +62,7 @@
   let loginValid: boolean = $state(false);
   let connectingToServer = $state(false);
   let loggingIn = $state(false);
+  let quickConnectSettled = $state(false);
 
   async function pingServer() {
     if (!serverUrl.trim()) {
@@ -130,6 +131,7 @@
     serverValid = false;
     connectedUrl = undefined;
     error = undefined;
+    quickConnectSettled = false;
     setTimeout(async () => {
       if (Date.now() - lastKeyPress > 1200 && serverUrl.trim()) {
         await pingServer();
@@ -204,7 +206,7 @@
       </span>
     </label>
 
-    {#if connectingToServer && !loggingIn}
+    {#if !loggingIn && (connectingToServer || (serverValid && !quickConnectSettled))}
       <p
         class="-mt-3 mb-3 flex items-center justify-center gap-2 text-sm text-gray-400"
       >
@@ -213,7 +215,7 @@
       </p>
     {/if}
 
-    {#if connectedUrl && jellyfin.serverInfo}
+    {#if connectedUrl && quickConnectSettled && jellyfin.serverInfo}
       <div class="mb-4">
         <ServerInfo serverInfo={jellyfin.serverInfo} />
       </div>
@@ -224,6 +226,7 @@
         serverUrl={connectedUrl}
         authenticate={quickConnectLogin}
         onAuthenticated={afterLogin}
+        bind:settled={quickConnectSettled}
       />
     {/if}
 

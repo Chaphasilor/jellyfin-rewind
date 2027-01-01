@@ -7,6 +7,8 @@
     authenticate: (secret: string) => Promise<Result<undefined>>;
     onAuthenticated: () => void;
     showFinampLink?: boolean;
+    /** False while the initial availability check and code request are in flight. */
+    settled?: boolean;
   };
 
   let {
@@ -14,6 +16,7 @@
     authenticate,
     onAuthenticated,
     showFinampLink = true,
+    settled = $bindable(false),
   }: Props = $props();
 
   type Status =
@@ -32,6 +35,15 @@
   let pollTimer: ReturnType<typeof setInterval> | undefined;
   let pollInFlight = false;
   let session = 0;
+
+  const checking = $derived(status === "checking" && enabled !== false);
+
+  // The parent page shows its own loading indicator while the first check for a
+  // server runs, so the spinner stays in one place instead of jumping to a
+  // second spot right after connecting.
+  $effect(() => {
+    if (!checking) settled = true;
+  });
 
   function stopPolling() {
     if (pollTimer !== undefined) {
@@ -162,6 +174,7 @@
     error = undefined;
     enabled = null;
     status = "checking";
+    settled = false;
     if (!url) return;
     start();
     return () => {
@@ -194,14 +207,14 @@
   </svg>
 {/snippet}
 
-{#if status === "checking" && enabled !== false}
+{#if checking && settled}
   <div
     class="flex w-full flex-row items-center justify-center gap-2 my-2 text-sm text-gray-400"
   >
     {@render spinner()}
     <span>Loading Quick Connect...</span>
   </div>
-{:else if enabled !== null}
+{:else if !checking && enabled !== null}
   <div class="flex flex-col items-center gap-2 w-full">
     {#if enabled === false}
       <p class="text-sm text-gray-500 dark:text-gray-400 text-balance">
@@ -217,6 +230,9 @@
       >
         {request.Code}
       </button>
+      {#if status === "waiting" && !copied}
+        <p class="text-xs text-gray-500">Click to copy</p>
+      {/if}
       {#if status === "authenticating"}
         <p class="flex flex-row items-center gap-2 text-sm text-gray-400">
           {@render spinner()}
@@ -230,26 +246,23 @@
           Quick Connect.
         </p>
       {/if}
-      {#if status === "waiting"}
-        {#if showFinampLink}
-          <a
-            href="finamp://internal/settings"
-            class="group px-3 py-1 rounded-lg text-sm border-2 border-[#00A4DC] hover:bg-[#0085B2] font-medium text-gray-200 hover:text-white flex flex-row gap-2 items-center"
-          >
-            <img
-              class="size-5 group-hover:hidden"
-              src="/media/finamp_cropped.svg"
-              alt="Finamp Logo"
-            />
-            <img
-              class="size-5 hidden group-hover:block"
-              src="/media/finamp_white.svg"
-              alt="Finamp Logo"
-            />
-            <span>Authorize in Finamp</span>
-          </a>
-        {/if}
-        <p class="text-xs text-gray-500">Waiting for authorization...</p>
+      {#if status === "waiting" && showFinampLink}
+        <a
+          href="finamp://internal/settings"
+          class="group px-3 py-1 rounded-lg text-sm border-2 border-[#00A4DC] hover:bg-[#0085B2] font-medium text-gray-200 hover:text-white flex flex-row gap-2 items-center"
+        >
+          <img
+            class="size-5 group-hover:hidden"
+            src="/media/finamp_cropped.svg"
+            alt="Finamp Logo"
+          />
+          <img
+            class="size-5 hidden group-hover:block"
+            src="/media/finamp_white.svg"
+            alt="Finamp Logo"
+          />
+          <span>Authorize in Finamp</span>
+        </a>
       {/if}
     {:else if status === "error"}
       <p class="text-sm text-red-300 text-balance">

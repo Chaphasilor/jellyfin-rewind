@@ -116,6 +116,39 @@ test.describe("login page", () => {
     await expect(page.getByText("Connecting to server...")).toHaveCount(0);
   });
 
+  test("keeps one spinner in place while connecting and loading Quick Connect", async ({ page, jellyfinServer }) => {
+    await page.route("**/QuickConnect/Enabled", async (route) => {
+      if (route.request().method() !== "OPTIONS") {
+        await new Promise((resolve) => setTimeout(resolve, 1_500));
+      }
+      await jellyfinServer.handle(route);
+    });
+
+    await page.goto("/login");
+    await page.locator('input[name="serverUrl"]').fill(JELLYFIN_URL);
+
+    const spinner = page.locator(".animate-spin");
+    await expect(spinner).toHaveCount(1);
+    const spinnerCenter = async () => {
+      const box = (await spinner.boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    const before = await spinnerCenter();
+
+    // The server answered, but Quick Connect hasn't settled yet.
+    await page.waitForRequest("**/QuickConnect/Enabled");
+    await expect(spinner).toHaveCount(1);
+    await expect(page.getByText("Test Jellyfin")).toHaveCount(0);
+    const during = await spinnerCenter();
+    expect(Math.abs(during.x - before.x)).toBeLessThan(2);
+    expect(Math.abs(during.y - before.y)).toBeLessThan(2);
+
+    await expect(page.getByText("Use Quick Connect code")).toBeVisible(
+      { timeout: 10_000 },
+    );
+    await expect(spinner).toHaveCount(0);
+  });
+
   test("shows server info once connected", async ({ page }) => {
     await page.goto("/login");
     await expect(page.getByText("Test Jellyfin")).toHaveCount(0);
