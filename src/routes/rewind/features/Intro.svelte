@@ -48,15 +48,9 @@
         href="https://github.com/Chaphasilor/jellyfin-rewind/issues"
         target="_blank"
         on:click|stopPropagation={() => {}}
-      >GitHub</a>
-      or
-      <!-- svelte-ignore event_directive_deprecated -->
-      <a
-        class="text-[#00A4DC] hover:text-[#0085B2]"
-        href="https://reddit.com/u/Chaphasilor"
-        target="_blank"
-        on:click|stopPropagation={() => {}}
-      >Reddit</a>.
+      >
+        GitHub
+      </a>.
     </p>
   </div>
 
