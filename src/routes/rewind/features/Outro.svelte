@@ -20,7 +20,9 @@
 
   function download() {
     const filename = `jellyfin-rewind-report-${$rewindReport.jellyfinRewindReport.year}_for-${
-      jellyfin.user?.name ?? ``
+      $rewindReport?.jellyfinRewindReport.user?.name ??
+      jellyfin.user?.name ??
+      ``
     }_${new Date().toISOString().slice(0, 10)}.json`;
     const data = new Blob([JSON.stringify($rewindReport)], {
       type: "application/json",
