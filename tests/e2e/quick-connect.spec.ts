@@ -35,7 +35,7 @@ test.describe("Quick Connect", () => {
 
     const codeButton = quickConnectCode(page);
     await expect(codeButton).toBeVisible({ timeout: 10_000 });
-    const finampLink = page.getByRole("link", { name: "Open in Finamp" });
+    const finampLink = page.getByRole("link", { name: "Authorize in Finamp" });
     await expect(finampLink).toHaveAttribute(
       "href",
       "finamp://internal/settings",
@@ -85,7 +85,7 @@ test.describe("Quick Connect", () => {
       .toBeVisible();
     await waitForPageTransition(page);
     await expect(quickConnectCode(page)).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByRole("link", { name: "Open in Finamp" }))
+    await expect(page.getByRole("link", { name: "Authorize in Finamp" }))
       .toHaveCount(0);
   });
 
@@ -177,7 +177,7 @@ test.describe("Quick Connect", () => {
 
     const codeButton = quickConnectCode(page);
     await expect(codeButton).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByRole("link", { name: "Open in Finamp" }))
+    await expect(page.getByRole("link", { name: "Authorize in Finamp" }))
       .toBeVisible();
     const code = (await codeButton.textContent())!.trim();
     expect(jellyfinServer.authorizeQuickConnect(code, true)).toBe(true);

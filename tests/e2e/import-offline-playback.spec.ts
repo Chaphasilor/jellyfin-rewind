@@ -13,7 +13,7 @@ test.describe("import offline playback page", () => {
     await startAsAdmin(page);
     await expect(page).toHaveURL(/\/importOfflinePlayback$/);
     await expect(
-      page.getByText("Are you using Finamp's beta version to listen to music?"),
+      page.getByText("Are you using Finamp to listen to music?"),
     ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Open Finamp's Playback History" }),
@@ -76,7 +76,7 @@ test.describe("import offline playback page", () => {
       .click();
     await expect(page).toHaveURL(/\/importLastYearsReport$/);
 
-    await page.getByRole("button", { name: /Using Finamp's beta\?/ }).click();
+    await page.getByRole("button", { name: /Using Finamp\?/ }).click();
     await expect(page).toHaveURL(/\/importOfflinePlayback$/);
     await expect(
       page.getByText(

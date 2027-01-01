@@ -158,6 +158,24 @@ test.describe("rewind", () => {
     await expect(page.locator(`#${ids[0]}`)).toBeInViewport({ ratio: 0.6 });
   });
 
+  test("jumps to any feature from the sidebar", async ({ page, jellyfinServer }) => {
+    await reachRewind(page, jellyfinServer);
+    const sidebar = page.getByRole("navigation", { name: /Rewind 2026/ });
+
+    await expect(sidebar.locator('[aria-current="step"]')).toHaveText("Intro");
+
+    await sidebar.getByRole("button", { name: "Outro", exact: true }).click();
+    await expect(page.locator("#feature-17")).toBeInViewport({ ratio: 0.6 });
+    await expect(sidebar.locator('[aria-current="step"]')).toHaveText("Outro");
+
+    await sidebar.getByRole("button", { name: "Top Track", exact: true })
+      .click();
+    await expect(page.locator("#feature-3")).toBeInViewport({ ratio: 0.6 });
+    await expect(sidebar.locator('[aria-current="step"]')).toHaveText(
+      "Top Track",
+    );
+  });
+
   test("navigates forward and backward with the arrow keys", async ({ page, jellyfinServer }) => {
     await reachRewind(page, jellyfinServer);
     const ids = await listFeatureIds(page);
@@ -259,13 +277,18 @@ test.describe("rewind", () => {
       .toHaveCount(0);
   });
 
-  test("toggles the sound", async ({ page, jellyfinServer }) => {
+  test("toggles the sound and remembers it across reloads", async ({ page, jellyfinServer }) => {
     await reachRewind(page, jellyfinServer);
     const volumeToggle = page.locator("#volumeToggle button");
     await expect(volumeToggle.locator("svg.icon-tabler-volume")).toBeVisible();
     await volumeToggle.click();
     await expect(volumeToggle.locator("svg.icon-tabler-volume-off"))
       .toBeVisible();
+
+    await page.reload();
+    await expect(volumeToggle.locator("svg.icon-tabler-volume-off"))
+      .toBeVisible();
+
     await volumeToggle.click();
     await expect(volumeToggle.locator("svg.icon-tabler-volume")).toBeVisible();
   });
@@ -277,6 +300,16 @@ test.describe("rewind", () => {
     await page.locator("#closeRewind button").click();
     await expect(page).toHaveURL(/\/welcome$/);
     await waitForPageTransition(page);
+  });
+
+  test("keeps the rewind after a page reload", async ({ page, jellyfinServer }) => {
+    await reachRewind(page, jellyfinServer);
+
+    jellyfinServer.libraries = [];
+    await page.reload();
+
+    await expect(page).toHaveURL(/\/rewind$/);
+    await expect(page.locator("#feature-0")).toContainText("Welcome to");
   });
 
   test("downloads the generated report from the outro", async ({ page, jellyfinServer }) => {
@@ -319,7 +352,9 @@ test.describe("rewind", () => {
 
     // Start over, as a user would when coming back the next year.
     await page.goto("/welcome");
-    await page.getByRole("button", { name: "Continue as admin" }).click();
+    await page.getByRole("button", {
+      name: "Delete saved report and start over",
+    }).click();
     await expect(page).toHaveURL(/\/importLastYearsReport$/);
     await waitForPageTransition(page);
     await page.locator("#import-file").setInputFiles(reportPath);

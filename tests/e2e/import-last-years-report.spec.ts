@@ -27,7 +27,7 @@ test.describe("import last year's report page", () => {
       page.getByRole("button", { name: "Continue without last year's report" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: /Using Finamp's beta\?/ }),
+      page.getByRole("button", { name: /Using Finamp\?/ }),
     ).toContainText("Import offline playback now!");
   });
 
@@ -68,7 +68,7 @@ test.describe("import last year's report page", () => {
   });
 
   test("links to the offline playback import", async ({ page }) => {
-    await page.getByRole("button", { name: /Using Finamp's beta\?/ }).click();
+    await page.getByRole("button", { name: /Using Finamp\?/ }).click();
     await expect(page).toHaveURL(/\/importOfflinePlayback$/);
   });
 });
