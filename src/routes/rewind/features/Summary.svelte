@@ -52,9 +52,6 @@
   const topClient = $derived(
     topEntry(report?.generalStats?.locations?.clients),
   );
-  const topDevice = $derived(
-    topEntry(report?.generalStats?.locations?.devices),
-  );
   const monthNames = [
     "January",
     "February",
@@ -145,13 +142,6 @@
         label: "Top client",
         value: topClient.name,
         sub: `${showAsNumber(topClient.count)} streams`,
-      });
-    }
-    if (topDevice) {
-      stats.push({
-        label: "Top device",
-        value: topDevice.name,
-        sub: `${showAsNumber(topDevice.count)} streams`,
       });
     }
     if (topGenre) {

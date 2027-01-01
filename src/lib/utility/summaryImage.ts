@@ -149,7 +149,7 @@ async function loadDrawableImage(src: string | null | undefined) {
 function formatCount(value: number | string | undefined) {
   return (
     value?.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",") ??
-      "0"
+    "0"
   );
 }
 
@@ -181,13 +181,13 @@ export async function renderSummaryImage(data: SummaryImageData) {
   const innerW = CANVAS_WIDTH - innerX * 2;
   const gap = 28;
   const headerH = 84;
-  const logoH = 128;
-  const heroH = 176;
+  const logoH = 176;
+  const heroH = 128;
   const imageRowH = 392;
   const smallRowH = 112;
   const mediumRowH = 118;
   const successiveRowH = 112;
-  const deltaRowH = 126;
+  const deltaRowH = 96;
 
   const smallCols = Math.max(1, Math.min(4, data.numericStats.length));
   const smallRows = Math.ceil(data.numericStats.length / smallCols);
@@ -316,10 +316,10 @@ export async function renderSummaryImage(data: SummaryImageData) {
     drawContainedImage(
       ctx,
       logoImg,
-      (CANVAS_WIDTH - 420) / 2,
+      (CANVAS_WIDTH - 630) / 2,
       cursorY,
-      420,
-      108,
+      630,
+      162,
       0,
     );
   }
@@ -327,18 +327,18 @@ export async function renderSummaryImage(data: SummaryImageData) {
 
   ctx.textAlign = "center";
   ctx.fillStyle = "#00A4DC";
-  ctx.font = `700 116px ${CANVAS_FONT}`;
+  ctx.font = `700 80px ${CANVAS_FONT}`;
   ctx.fillText(
     formatCount(data.totalMinutes),
     CANVAS_WIDTH / 2,
-    cursorY + 64,
+    cursorY + 32,
   );
   ctx.fillStyle = "#e5e7eb";
   ctx.font = `500 36px ${CANVAS_FONT}`;
   ctx.fillText(
     `minutes listened in ${data.year ?? ""}`,
     CANVAS_WIDTH / 2,
-    cursorY + 146,
+    cursorY + 108,
   );
   cursorY += heroH + gap;
 
@@ -542,9 +542,8 @@ export async function renderSummaryImage(data: SummaryImageData) {
     ctx.fillStyle = "#e5e7eb";
     ctx.font = `600 26px ${CANVAS_FONT}`;
     if (data.delta.moreStreams > 0) {
-      const label = `${
-        formatCount(Math.round(data.delta.moreStreams))
-      } more streams than last year`;
+      const label = `${formatCount(Math.round(data.delta.moreStreams))
+        } more streams than last year`;
       ctx.fillText(
         fitCanvasText(ctx, label, innerW - 48),
         CANVAS_WIDTH / 2,
