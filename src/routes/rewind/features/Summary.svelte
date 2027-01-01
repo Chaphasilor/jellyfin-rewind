@@ -7,7 +7,6 @@
   import { onMount } from "svelte";
   import type { FeatureProps } from "$lib/types";
   import { formatArtists, showAsNumber } from "$lib/utility/format";
-  import { getForgottenFavoritesSource } from "$lib/utility/other";
   import { blurhashToDataURI, loadImage } from "$lib/utility/jellyfin-helper";
   import {
     downloadSummaryImage as exportSummaryImageDownload,
@@ -78,10 +77,11 @@
         month: Number(key),
         minutes: Number(minutes),
       }))
-      .filter((entry) =>
-        Number.isInteger(entry.month) &&
-        Number.isFinite(entry.minutes) &&
-        entry.minutes > 0
+      .filter(
+        (entry) =>
+          Number.isInteger(entry.month) &&
+          Number.isFinite(entry.minutes) &&
+          entry.minutes > 0,
       );
     if (entries.length === 0) return undefined;
     entries.sort((a, b) => b.minutes - a.minutes || a.month - b.month);
@@ -96,21 +96,6 @@
   );
   const topGenre = $derived(
     report?.genres?.[rankingMetric]?.[informationSource]?.[0],
-  );
-  const leastSkippedTrack = $derived(
-    extraFeatures().leastSkippedTracks
-      ? report?.tracks?.leastSkipped?.[informationSource]?.[0]
-      : undefined,
-  );
-  const mostSkippedTrack = $derived(
-    extraFeatures().mostSkippedTracks
-      ? report?.tracks?.mostSkipped?.[informationSource]?.[0]
-      : undefined,
-  );
-  const forgottenFavoritesCount = $derived(
-    report?.tracks?.forgottenFavoriteTracks[
-      getForgottenFavoritesSource(report)
-    ]?.length ?? 0,
   );
   const numericStats = $derived([
     {
@@ -176,35 +161,16 @@
         sub: `${showAsNumber(topGenre.playCount?.[informationSource] ?? 0)} streams`,
       });
     }
-    if (leastSkippedTrack) {
-      stats.push({
-        label: "Least skipped",
-        value: leastSkippedTrack.name,
-        sub: formatArtists(leastSkippedTrack.artistsBaseInfo?.map((x) => x.name)),
-      });
-    }
-    if (mostSkippedTrack) {
-      stats.push({
-        label: "Most skipped",
-        value: mostSkippedTrack.name,
-        sub: formatArtists(mostSkippedTrack.artistsBaseInfo?.map((x) => x.name)),
-      });
-    }
-    if (forgottenFavoritesCount > 0) {
-      stats.push({
-        label: "Forgotten favorites",
-        value: `${showAsNumber(forgottenFavoritesCount)} tracks`,
-      });
-    }
     return stats;
   });
   const avatarUrl = $derived.by(() => {
     const reportUserId = report?.user?.id;
-    const sessionUser = jellyfin.targetUser?.id === reportUserId
-      ? jellyfin.targetUser
-      : jellyfin.user?.id === reportUserId
-      ? jellyfin.user
-      : undefined;
+    const sessionUser =
+      jellyfin.targetUser?.id === reportUserId
+        ? jellyfin.targetUser
+        : jellyfin.user?.id === reportUserId
+          ? jellyfin.user
+          : undefined;
     if (!reportUserId || !sessionUser?.PrimaryImageTag || !jellyfin.baseurl) {
       return "";
     }
@@ -213,9 +179,10 @@
       MaxHeight: "128",
       tag: sessionUser.PrimaryImageTag,
     });
-    const token = sessionUser === jellyfin.targetUser
-      ? (jellyfin.targetUserToken ?? jellyfin.token)
-      : jellyfin.token;
+    const token =
+      sessionUser === jellyfin.targetUser
+        ? (jellyfin.targetUserToken ?? jellyfin.token)
+        : jellyfin.token;
     if (token) params.set("api_key", token);
     return `${jellyfin.baseurl}/Users/${reportUserId}/Images/Primary?${params}`;
   });
@@ -265,32 +232,32 @@
       topTrack: {
         name: topTrack?.name ?? "—",
         artists: formatArtists(topTrack?.artistsBaseInfo?.map((x) => x.name)),
-        imageSrc: getImageSource("#summary-top-track-image") ||
+        imageSrc:
+          getImageSource("#summary-top-track-image") ||
           blurhashSource(topTrack?.image?.blurhash),
       },
       topArtist: {
         name: topArtist?.name ?? "—",
-        imageSrc: getImageSource("#summary-top-artist-image") ||
+        imageSrc:
+          getImageSource("#summary-top-artist-image") ||
           blurhashSource(topArtist?.images?.primary?.blurhash),
       },
       mostSuccessive: successivePlays
         ? {
-          name: successivePlays.name ?? "—",
-          artists: formatArtists(
-            successivePlays.artists?.map((x) => x.name),
-          ),
-          imageSrc: getImageSource(
-            "#summary-most-successive-streams-track-image",
-          ) || blurhashSource(successivePlays.image?.blurhash),
-        }
+            name: successivePlays.name ?? "—",
+            artists: formatArtists(successivePlays.artists?.map((x) => x.name)),
+            imageSrc:
+              getImageSource("#summary-most-successive-streams-track-image") ||
+              blurhashSource(successivePlays.image?.blurhash),
+          }
         : undefined,
       delta: deltaData
         ? {
-          moreStreams: deltaData.totalPlays?.[informationSource] ?? 0,
-          moreTracks: Math.abs(deltaData.uniquePlays?.tracks ?? 0),
-          moreArtists: Math.abs(deltaData.uniquePlays?.artists ?? 0),
-          moreAlbums: Math.abs(deltaData.uniquePlays?.albums ?? 0),
-        }
+            moreStreams: deltaData.totalPlays?.[informationSource] ?? 0,
+            moreTracks: Math.abs(deltaData.uniquePlays?.tracks ?? 0),
+            moreArtists: Math.abs(deltaData.uniquePlays?.artists ?? 0),
+            moreAlbums: Math.abs(deltaData.uniquePlays?.albums ?? 0),
+          }
         : undefined,
       avatarSrc: getImageSource("#summary-avatar-image"),
       backgroundSrc: getImageSource("#summary-background-image") || coverSrc,
@@ -320,8 +287,7 @@
   export function onEnter() {
     playTopTrack();
   }
-  export function onExit() {
-  }
+  export function onExit() {}
 
   onMount(() => {
     const topTrackPrimaryImage = document.querySelector(
@@ -330,14 +296,12 @@
     const topArtistPrimaryImage = document.querySelector(
       `#summary-top-artist-image`,
     );
-    const backgroundImage = document.querySelector(
-      `#summary-background-image`,
-    );
+    const backgroundImage = document.querySelector(`#summary-background-image`);
     const mostSuccessivePlaysTrackPrimaryImage = document.querySelector(
       `#summary-most-successive-streams-track-image`,
     );
-    const mostSuccessivePlaysTrack = report.generalStats?.mostSuccessivePlays
-      ?.track;
+    const mostSuccessivePlaysTrack =
+      report.generalStats?.mostSuccessivePlays?.track;
 
     if (topTrackPrimaryImage && topTrack) {
       loadImage([topTrackPrimaryImage], topTrack.image, `track`);
@@ -351,7 +315,8 @@
       loadImage([topArtistPrimaryImage], topArtist.images.primary, `artist`);
     }
     if (
-      extraFeatures().mostSuccessivePlays && mostSuccessivePlaysTrack &&
+      extraFeatures().mostSuccessivePlays &&
+      mostSuccessivePlaysTrack &&
       mostSuccessivePlaysTrackPrimaryImage
     ) {
       loadImage(
@@ -364,7 +329,7 @@
 </script>
 
 <div
-  class="relative h-dvh w-full overflow-hidden px-4 pt-4 pb-6 text-gray-100 sm:px-6 sm:pt-6"
+  class="relative h-dvh w-full overflow-hidden px-3 pt-2 pb-3 text-gray-100 sm:px-6 sm:pt-6 sm:pb-6"
 >
   <div
     class="pointer-events-none absolute inset-0 overflow-hidden"
@@ -384,9 +349,13 @@
   <div
     class="slide-scroll relative z-10 mx-auto flex h-full w-full max-w-2xl flex-col gap-2 overflow-y-auto sm:gap-3"
   >
-    <div class="flex items-center gap-3 text-left">
+    <!-- Inset until the centered column is narrow enough to leave room for the
+         fixed close and mute buttons in the corners. -->
+    <div
+      class="flex items-center gap-2 px-2 mt-16 text-left sm:gap-3 min-[800px]:px-0"
+    >
       <span
-        class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#00A4DC]/70 bg-black/40"
+        class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#00A4DC]/70 bg-black/40 sm:size-11"
       >
         {#if avatarUrl && !avatarFailed}
           <img
@@ -445,55 +414,66 @@
     </div>
 
     <div class="flex justify-center">
-      <JellyfinRewindLogo />
+      <!-- scaled with the viewport so the slide fits without scrolling -->
+      <JellyfinRewindLogo
+        class="[--logo-max-width:clamp(112px,18dvh,200px)] max-[359px]:[--logo-max-width:112px]"
+      />
     </div>
 
     <div class="summary-grid">
       <div class="tile tile-hero">
         <span
-          class="font-quicksand text-5xl font-bold leading-none text-[#00A4DC] drop-shadow-[0_2px_14px_rgba(0,164,220,0.3)] sm:text-6xl"
-        >{showAsNumber(totalMinutes)}</span>
-        <span class="mt-1.5 text-base font-medium text-gray-200 sm:text-lg">
+          class="font-quicksand text-4xl font-bold leading-none text-[#00A4DC] drop-shadow-[0_2px_14px_rgba(0,164,220,0.3)] max-[359px]:text-3xl sm:text-6xl"
+        >
+          {showAsNumber(totalMinutes)}
+        </span>
+        <span
+          class="mt-1 text-sm font-medium text-gray-200 sm:mt-1.5 sm:text-lg"
+        >
           minutes listened in {displayYear}
         </span>
       </div>
 
       <div class="stat-row">
-        <div class="tile tile-large items-center p-3 text-center sm:p-4">
+        <div class="tile tile-large items-center p-2 text-center sm:p-4">
           <h4 class="text-xs text-gray-300 sm:text-sm">Top Track</h4>
           <img
             id="summary-top-track-image"
-            class="my-2 h-24 w-24 rounded-md object-cover sm:h-28 sm:w-28"
+            class="my-1.5 size-16 rounded-md object-cover sm:my-2 sm:size-28"
             alt=""
           />
           <span
             class="max-w-full truncate text-sm font-semibold text-[#00A4DC] font-quicksand sm:text-base"
-          >{topTrack?.name}</span>
+          >
+            {topTrack?.name}
+          </span>
           <span class="max-w-full truncate text-xs text-gray-400 sm:text-sm">
             {formatArtists(topTrack?.artistsBaseInfo?.map((x) => x.name))}
           </span>
         </div>
 
-        <div class="tile tile-large items-center p-3 text-center sm:p-4">
+        <div class="tile tile-large items-center p-2 text-center sm:p-4">
           <h4 class="text-xs text-gray-300 sm:text-sm">Top Artist</h4>
           <img
             id="summary-top-artist-image"
-            class="my-2 h-24 w-24 rounded-md object-cover sm:h-28 sm:w-28"
+            class="my-1.5 size-16 rounded-md object-cover sm:my-2 sm:size-28"
             alt=""
           />
           <span
             class="mt-auto max-w-full truncate text-sm font-semibold text-[#00A4DC] font-quicksand sm:text-base"
-          >{topArtist?.name}</span>
+          >
+            {topArtist?.name}
+          </span>
         </div>
       </div>
 
       <div class="stat-row">
         {#each numericStats as stat (stat.label)}
           <div
-            class="tile tile-small items-center justify-center py-2 text-center sm:py-3"
+            class="tile tile-small items-center justify-center px-1 py-1.5 text-center sm:py-3"
           >
             <span
-              class="font-quicksand text-xl font-semibold text-[#00A4DC] sm:text-2xl"
+              class="max-w-full truncate font-quicksand text-base font-semibold text-[#00A4DC] sm:text-2xl"
             >
               {stat.value}
             </span>
@@ -508,19 +488,25 @@
         <div class="stat-row">
           {#each mediumStats as stat (stat.label)}
             <div
-              class="tile tile-medium items-center justify-center px-3 py-2.5 text-center sm:py-3"
+              class="tile tile-medium items-center justify-center px-3 py-2 text-center sm:py-3"
             >
-              <span class="text-[0.68rem] leading-tight text-gray-300 sm:text-xs">
+              <span
+                class="text-[0.68rem] leading-tight text-gray-300 sm:text-xs"
+              >
                 {stat.label}
               </span>
               <span
                 class="max-w-full truncate font-quicksand text-base font-semibold text-[#00A4DC] sm:text-lg"
                 title={stat.value}
-              >{stat.value}</span>
+              >
+                {stat.value}
+              </span>
               {#if stat.sub}
                 <span
                   class="max-w-full truncate text-[0.65rem] text-gray-400 sm:text-xs"
-                >{stat.sub}</span>
+                >
+                  {stat.sub}
+                </span>
               {/if}
             </div>
           {/each}
@@ -542,14 +528,15 @@
             </span>
             <span
               class="truncate text-base font-semibold text-[#00A4DC] font-quicksand sm:text-lg"
-            >{
-              $rewindReport.jellyfinRewindReport.generalStats.mostSuccessivePlays
-                ?.name
-            }</span>
+            >
+              {$rewindReport.jellyfinRewindReport.generalStats
+                .mostSuccessivePlays?.name}
+            </span>
             <span class="truncate text-xs text-gray-400 sm:text-sm">
               {formatArtists(
-                $rewindReport.jellyfinRewindReport.generalStats
-                  .mostSuccessivePlays?.artists?.map((x) => x.name),
+                $rewindReport.jellyfinRewindReport.generalStats.mostSuccessivePlays?.artists?.map(
+                  (x) => x.name,
+                ),
               )}
             </span>
           </div>
@@ -558,86 +545,74 @@
 
       {#if extraFeatures().listeningActivityDifference}
         <div class="tile tile-wide p-3 sm:p-4">
-          {#if             ($rewindReport.jellyfinRewindReport?.featureDelta
-            ?.listeningActivityDifference?.totalPlays[informationSource] ??
-            0) > 0}
+          {#if ($rewindReport.jellyfinRewindReport?.featureDelta?.listeningActivityDifference?.totalPlays[informationSource] ?? 0) > 0}
             <div class="mb-2 text-center text-sm font-semibold sm:text-base">
               <span
                 class="font-quicksand text-lg font-semibold text-[#00A4DC] sm:text-xl"
-              >{
-                showAsNumber(
+              >
+                {showAsNumber(
                   Math.abs(
                     $rewindReport.jellyfinRewindReport?.featureDelta
                       ?.listeningActivityDifference?.totalPlays[
-                        informationSource
-                      ] ?? 0,
+                      informationSource
+                    ] ?? 0,
                   ).toFixed(0),
-                )
-              }</span>
+                )}
+              </span>
               more streams than last year
             </div>
           {/if}
           <div
             class="flex flex-row flex-wrap justify-around gap-3 text-center text-xs sm:text-sm"
           >
-            {#if             ($rewindReport.jellyfinRewindReport?.featureDelta
-              ?.listeningActivityDifference?.uniquePlays.tracks ?? 0) >=
-              0}
+            {#if ($rewindReport.jellyfinRewindReport?.featureDelta?.listeningActivityDifference?.uniquePlays.tracks ?? 0) >= 0}
               <div>
                 <span
                   class="font-quicksand text-lg font-semibold text-[#00A4DC] sm:text-xl"
-                >{
-                  showAsNumber(
+                >
+                  {showAsNumber(
                     Math.abs(
-                      $rewindReport.jellyfinRewindReport
-                        ?.featureDelta
-                        ?.listeningActivityDifference?.uniquePlays
-                        .tracks ?? 0,
+                      $rewindReport.jellyfinRewindReport?.featureDelta
+                        ?.listeningActivityDifference?.uniquePlays.tracks ?? 0,
                     ),
-                  )
-                }</span><br />more tracks
+                  )}
+                </span><br />more tracks
               </div>
             {/if}
-            {#if             ($rewindReport.jellyfinRewindReport?.featureDelta
-              ?.listeningActivityDifference?.uniquePlays.artists ??
-              0) >= 0}
+            {#if ($rewindReport.jellyfinRewindReport?.featureDelta?.listeningActivityDifference?.uniquePlays.artists ?? 0) >= 0}
               <div>
                 <span
                   class="font-quicksand text-lg font-semibold text-[#00A4DC] sm:text-xl"
-                >{
-                  showAsNumber(
+                >
+                  {showAsNumber(
                     Math.abs(
-                      $rewindReport.jellyfinRewindReport
-                        ?.featureDelta
-                        ?.listeningActivityDifference?.uniquePlays
-                        .artists ?? 0,
+                      $rewindReport.jellyfinRewindReport?.featureDelta
+                        ?.listeningActivityDifference?.uniquePlays.artists ?? 0,
                     ),
-                  )
-                }</span><br />more artists
+                  )}
+                </span><br />more artists
               </div>
             {/if}
-            {#if             ($rewindReport.jellyfinRewindReport?.featureDelta
-              ?.listeningActivityDifference?.uniquePlays.albums ??
-              0) >= 0}
+            {#if ($rewindReport.jellyfinRewindReport?.featureDelta?.listeningActivityDifference?.uniquePlays.albums ?? 0) >= 0}
               <div>
                 <span
                   class="font-quicksand text-lg font-semibold text-[#00A4DC] sm:text-xl"
-                >{
-                  showAsNumber(
+                >
+                  {showAsNumber(
                     Math.abs(
-                      $rewindReport.jellyfinRewindReport
-                        ?.featureDelta
-                        ?.listeningActivityDifference?.uniquePlays
-                        .albums ?? 0,
+                      $rewindReport.jellyfinRewindReport?.featureDelta
+                        ?.listeningActivityDifference?.uniquePlays.albums ?? 0,
                     ),
-                  )
-                }</span><br />more albums
+                  )}
+                </span><br />more albums
               </div>
             {/if}
           </div>
         </div>
       {/if}
     </div>
+
+    <p class="text-center text-xs mt-4">Tap to continue...</p>
   </div>
 </div>
 
@@ -648,16 +623,17 @@
   }
 
   .summary-grid {
+    --tile-gap: 0.375rem;
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: var(--tile-gap);
   }
 
   .stat-row {
     display: flex;
     flex-wrap: wrap;
     align-items: stretch;
-    gap: 0.75rem;
+    gap: var(--tile-gap);
   }
 
   .tile {
@@ -684,14 +660,18 @@
   }
 
   .stat-row > .tile-large,
-  .stat-row > .tile-medium,
+  .stat-row > .tile-medium {
+    flex: 1 1 calc(50% - var(--tile-gap));
+  }
+
+  /* four per row on all sizes, so the numbers take two rows instead of four */
   .stat-row > .tile-small {
-    flex: 1 1 calc(50% - 0.75rem);
+    flex: 1 1 calc(25% - var(--tile-gap));
   }
 
   @media (min-width: 640px) {
-    .stat-row > .tile-small {
-      flex-basis: calc(25% - 0.75rem);
+    .summary-grid {
+      --tile-gap: 0.75rem;
     }
   }
 </style>

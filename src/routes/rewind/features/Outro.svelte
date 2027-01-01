@@ -69,9 +69,9 @@
   </h2>
 
   <div class="mt-[clamp(0.25rem,2dvh,1rem)] w-full flex flex-col items-center">
-    <div class="w-[clamp(110px,24dvh,200px)] [&_header]:m-0 [&_img]:w-full">
-      <JellyfinRewindLogo />
-    </div>
+    <JellyfinRewindLogo
+      class="[--logo-margin:0] [--logo-max-width:clamp(110px,24dvh,200px)]"
+    />
   </div>
 
   <div

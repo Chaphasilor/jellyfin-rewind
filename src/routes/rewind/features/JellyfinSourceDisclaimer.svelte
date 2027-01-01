@@ -21,9 +21,9 @@
 
 <div class="slide">
   <div class="mt-[clamp(0.25rem,3dvh,1.5rem)] w-full flex flex-col items-center">
-    <div class="w-[clamp(110px,24dvh,200px)] [&_header]:m-0 [&_img]:w-full">
-      <JellyfinRewindLogo />
-    </div>
+    <JellyfinRewindLogo
+      class="[--logo-margin:0] [--logo-max-width:clamp(110px,24dvh,200px)]"
+    />
   </div>
 
   <div

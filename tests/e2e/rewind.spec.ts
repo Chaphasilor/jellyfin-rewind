@@ -306,7 +306,16 @@ test.describe("rewind", () => {
       );
     await expect.poll(anyPlaying).toBe(true);
 
-    await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+    // A synthetic blur leaves document.hasFocus() true, so a stray real focus
+    // event from the browser would resume early; report focus loss faithfully.
+    await page.evaluate(() => {
+      const focused = document.hasFocus.bind(document);
+      (window as any).__restoreHasFocus = () => {
+        document.hasFocus = focused;
+      };
+      document.hasFocus = () => false;
+      window.dispatchEvent(new Event("blur"));
+    });
     await expect.poll(anyPlaying, { timeout: 3000 }).toBe(false);
 
     // navigating while unfocused must not start playback
@@ -319,7 +328,10 @@ test.describe("rewind", () => {
     await page.waitForTimeout(1500);
     expect(await anyPlaying()).toBe(false);
 
-    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await page.evaluate(() => {
+      (window as any).__restoreHasFocus();
+      window.dispatchEvent(new Event("focus"));
+    });
     await expect.poll(anyPlaying).toBe(true);
   });
 
@@ -491,6 +503,43 @@ test.describe("rewind on a short desktop viewport", () => {
         .map((slide) => slide.id)
     );
     expect(overflowing).toEqual([]);
+  });
+});
+
+test.describe("rewind summary on a phone", () => {
+  test.use({ viewport: { width: 375, height: 667 } });
+
+  test("keeps the header clear of the close and mute buttons", async ({ page, jellyfinServer }) => {
+    await reachRewind(page, jellyfinServer);
+    await advanceToFeature(page, "feature-16");
+
+    const overlaps = await page.evaluate(() => {
+      const rect = (selector: string) =>
+        document.querySelector(selector)!.getBoundingClientRect();
+      const fixed = {
+        close: rect("#closeRewind button"),
+        mute: rect("#volumeToggle button"),
+      };
+      const summary = "#feature-16";
+      const header = {
+        avatar: rect(`${summary} .rounded-full`),
+        download: rect(`${summary} [aria-label="Download Summary as image"]`),
+        share: rect(`${summary} [aria-label="Share Summary image"]`),
+      };
+      const hits: string[] = [];
+      for (const [fixedName, a] of Object.entries(fixed)) {
+        for (const [headerName, b] of Object.entries(header)) {
+          if (
+            a.left < b.right && b.left < a.right && a.top < b.bottom &&
+            b.top < a.bottom
+          ) {
+            hits.push(`${fixedName}/${headerName}`);
+          }
+        }
+      }
+      return hits;
+    });
+    expect(overlaps).toEqual([]);
   });
 });
 
