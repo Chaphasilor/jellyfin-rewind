@@ -61,19 +61,21 @@
   onMount(() => {});
 </script>
 
-<div class="p-4 pt-10">
+<div class="slide">
   <h2
-    class="text-[1.65rem] leading-8 text-center mt-4 font-semibold text-gray-100"
+    class="slide-title font-semibold text-gray-100"
   >
     That was
   </h2>
 
-  <div class="mt-4 w-full flex flex-col items-center">
-    <JellyfinRewindLogo />
+  <div class="mt-[clamp(0.25rem,2dvh,1rem)] w-full flex flex-col items-center">
+    <div class="w-[clamp(110px,24dvh,200px)] [&_header]:m-0 [&_img]:w-full">
+      <JellyfinRewindLogo />
+    </div>
   </div>
 
   <div
-    class="flex flex-col gap-3 text-lg font-medium leading-6 text-gray-400 mt-8 w-5/6 mx-auto"
+    class="slide-copy flex flex-col gap-1 font-medium text-gray-400 mt-[clamp(0.4rem,3dvh,2rem)] w-5/6 mx-auto"
   >
     <p class="">
       Thank you so much for checking it out, I hope you had fun and saw some
@@ -83,7 +85,7 @@
   </div>
   <!-- svelte-ignore event_directive_deprecated -->
   <button
-    class="px-6 py-3 rounded-2xl text-[1.4rem] bg-[#00A4DC] hover:bg-[#0085B2] active:bg-[#0085B2] text-white font-semibold mt-3 flex flex-row gap-4 items-center mx-auto touch-manipulation"
+    class="px-6 py-2.5 rounded-2xl text-[clamp(1.05rem,3.2dvh,1.4rem)] bg-[#00A4DC] hover:bg-[#0085B2] active:bg-[#0085B2] text-white font-semibold mt-[clamp(0.3rem,1.5dvh,0.75rem)] flex flex-row gap-4 items-center mx-auto touch-manipulation"
     on:click|stopPropagation={() => {
       download();
     }}
@@ -93,7 +95,7 @@
   </button>
 
   <div
-    class="flex flex-col gap-4 text-lg font-medium leading-6 text-gray-500 text-gray-400 mt-3 w-5/6 mx-auto text-center"
+    class="slide-scroll flex flex-col gap-2 text-[clamp(0.8rem,2dvh,1.1rem)] font-medium leading-snug text-gray-400 mt-[clamp(0.3rem,1.5dvh,0.75rem)] w-5/6 mx-auto text-center"
   >
     <p class="">
       and <span class="font-bold text-orange-600">

@@ -7,6 +7,7 @@
   import { onMount } from "svelte";
   import type { FeatureProps } from "$lib/types";
   import { formatArtists, showAsNumber } from "$lib/utility/format";
+  import { getForgottenFavoritesSource } from "$lib/utility/other";
   import { blurhashToDataURI, loadImage } from "$lib/utility/jellyfin-helper";
   import {
     downloadSummaryImage as exportSummaryImageDownload,
@@ -107,7 +108,9 @@
       : undefined,
   );
   const forgottenFavoritesCount = $derived(
-    report?.tracks?.forgottenFavoriteTracks?.[informationSource]?.length ?? 0,
+    report?.tracks?.forgottenFavoriteTracks[
+      getForgottenFavoritesSource(report)
+    ]?.length ?? 0,
   );
   const numericStats = $derived([
     {
@@ -360,7 +363,9 @@
   });
 </script>
 
-<div class="relative min-h-full overflow-hidden px-4 pt-6 pb-10 text-gray-100 sm:px-6 sm:pt-10">
+<div
+  class="relative h-dvh w-full overflow-hidden px-4 pt-4 pb-6 text-gray-100 sm:px-6 sm:pt-6"
+>
   <div
     class="pointer-events-none absolute inset-0 overflow-hidden"
     aria-hidden="true"
@@ -376,7 +381,9 @@
     ></div>
   </div>
 
-  <div class="relative z-10 mx-auto flex w-full max-w-2xl flex-col gap-3 sm:gap-4">
+  <div
+    class="slide-scroll relative z-10 mx-auto flex h-full w-full max-w-2xl flex-col gap-2 overflow-y-auto sm:gap-3"
+  >
     <div class="flex items-center gap-3 text-left">
       <span
         class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#00A4DC]/70 bg-black/40"

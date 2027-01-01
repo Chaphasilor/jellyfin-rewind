@@ -40,8 +40,10 @@
   }
 </script>
 
-<div class="text-center pt-10">
-  <div class="mt-16 -rotate-6 font-quicksand text-sky-500 text-8xl">
+<div class="slide">
+  <div
+    class="-rotate-6 font-quicksand text-sky-500 text-[clamp(2.5rem,12dvh,6rem)] leading-none"
+  >
     <span class="font-quicksand-bold">{
       extraFeatures().totalMusicDays
         ? musicDays.current.toFixed(0)
@@ -49,9 +51,9 @@
     }</span>
   </div>
 
-  <div class="mt-16 w-full px-10 flex flex-col items-center gap-6">
+  <div class="mt-[clamp(0.75rem,5dvh,4rem)] w-full px-4 flex flex-col items-center gap-3">
     <div>
-      <span class="font-semibold text-xl"
+      <span class="font-semibold text-[clamp(0.9rem,2.4dvh,1.25rem)]"
       >That's on how many days you listened to music through Jellyfin this
         year.</span>
     </div>
@@ -73,12 +75,12 @@
   </div>
 
   {#if extraFeatures().totalMusicDays}
-    <div class="mt-24 w-full px-10 flex flex-col items-center gap-3">
+    <div class="slide-scroll mt-[clamp(0.75rem,5dvh,5rem)] w-full px-4 flex flex-col items-center gap-1 text-sm sm:text-base">
       <div>
-        <span class="font-semibold text-xl"
+        <span class="font-semibold text-[clamp(0.9rem,2.4dvh,1.25rem)]"
         >On those {musicDays.target.toFixed(0)}
           days,<br />you listened to
-          <span class="text-3xl text-sky-500 font-quicksand">{
+          <span class="text-sky-500 font-quicksand text-[clamp(1.2rem,4dvh,1.9rem)]">{
             showAsNumber(
               $rewindReport.jellyfinRewindReport?.generalStats
                 ?.minutesPerDay?.mean.toFixed(
@@ -88,8 +90,8 @@
           }</span> minutes per day on average.</span>
       </div>
       <div>
-        <span class="font-semibold text-xl"
-        >That's <span class="text-2xl text-sky-500 font-quicksand">{
+        <span class="font-semibold text-[clamp(0.9rem,2.4dvh,1.25rem)]"
+        >That's <span class="text-sky-500 font-quicksand text-[clamp(1rem,3.2dvh,1.5rem)]">{
             showAsNumber(
               (
                 $rewindReport.jellyfinRewindReport?.generalStats
@@ -98,7 +100,7 @@
             )
           }</span>
           hours or
-          <span class="text-2xl text-sky-500 font-quicksand">{
+          <span class="text-sky-500 font-quicksand text-[clamp(1rem,3.2dvh,1.5rem)]">{
               showAsNumber(
                 (
                   ($rewindReport.jellyfinRewindReport?.generalStats
@@ -110,7 +112,7 @@
               )
             }%</span> of a day.</span>
       </div>
-      <div class="font-semibold text-sm px-8 pt-6">
+      <div class="font-semibold text-sm px-4 pt-3">
         (Median value is <span class="text-sky-500 font-quicksand">{
           showAsNumber(
             $rewindReport.jellyfinRewindReport?.generalStats

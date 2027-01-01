@@ -226,6 +226,168 @@ main {
   }
 }
 
+// Rewind slides. Every slide is exactly one viewport tall, so anything sized in
+// px, rem or fixed spacing overflows on short screens (laptops, browser chrome,
+// split view) where regular scrolling is already taken by the slide navigation.
+// Sizing with dvh-based clamp() keeps the whole slide visible.
+.slide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.3rem, 1.4dvh, 1rem);
+  height: 100dvh;
+  padding: clamp(0.75rem, 3dvh, 2rem) clamp(0.75rem, 3vw, 1.5rem);
+  text-align: center;
+}
+
+.slide-scroll {
+  overflow-y: auto;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.slide-title {
+  margin-top: clamp(0.25rem, 1.5dvh, 1.25rem);
+  font-size: clamp(1rem, 3.2dvh, 1.5rem);
+  font-weight: 500;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.slide-title-large {
+  margin-top: clamp(0.25rem, 1.5dvh, 1.25rem);
+  font-size: clamp(1.15rem, 4dvh, 1.75rem);
+  font-weight: 500;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.slide-copy {
+  font-size: clamp(0.8rem, 2dvh, 1.1rem);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.slide-stat {
+  font-size: clamp(1.5rem, 6dvh, 3rem);
+  font-weight: 700;
+  line-height: 1;
+}
+
+// Ranked top-5 lists. The list reserves ~60% of the viewport and each item gets
+// an equal share of it (--ranked-count slots), so shorter lists don't stretch
+// and the list can still shrink if the rest of the slide needs the room.
+.ranked-list {
+  --ranked-count: 5;
+  --ranked-gap: clamp(0.15rem, 0.8dvh, 0.5rem);
+  display: flex;
+  flex: 0 1 60dvh;
+  flex-direction: column;
+  gap: var(--ranked-gap);
+  width: 100%;
+  min-height: 0;
+}
+
+.ranked-item {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex: 0 1
+    calc(
+      (60dvh - (var(--ranked-count) - 1) * var(--ranked-gap)) /
+        var(--ranked-count)
+    );
+  align-items: center;
+  gap: clamp(0.35rem, 1.2vw, 0.9rem);
+  min-height: 0;
+  overflow: hidden;
+  padding: clamp(0.15rem, 0.7dvh, 0.45rem) clamp(0.4rem, 1.4vw, 1rem);
+  border-radius: 0.75rem;
+  background-color: rgb(31 41 55);
+}
+
+.ranked-item-art {
+  position: relative;
+  flex: none;
+  aspect-ratio: 1;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 0.4rem;
+}
+
+.ranked-item-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(0.05rem, 0.4dvh, 0.25rem);
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+}
+
+.ranked-item-title {
+  overflow: hidden;
+  font-size: clamp(0.75rem, 1.75dvh, 1.05rem);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ranked-item-subtitle {
+  overflow: hidden;
+  font-size: clamp(0.6rem, 1.35dvh, 0.85rem);
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ranked-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 0.25rem;
+  font-size: clamp(0.58rem, 1.25dvh, 0.75rem);
+  font-weight: 500;
+  color: rgb(209 213 219);
+}
+
+// Ranks 6+ continue in two columns below the top 5 and get whatever height is
+// left, so they never push the slide past the viewport.
+.ranked-list-extra {
+  display: flex;
+  flex: 1 1 0;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  font-size: clamp(0.6rem, 1.4dvh, 0.85rem);
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  > li {
+    width: 50%;
+  }
+}
+
+// Hero artwork on the single-item slides.
+.top-item-art {
+  height: clamp(6rem, 32dvh, 18rem);
+  width: clamp(6rem, 32dvh, 18rem);
+  flex: none;
+  object-fit: cover;
+}
+
 .noScrollBar {
   overflow-y: hidden;
   -ms-overflow-style: none; /* IE and Edge */

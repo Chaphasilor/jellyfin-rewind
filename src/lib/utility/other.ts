@@ -1,5 +1,18 @@
 import { type Writable } from "svelte/store";
-import type { Result } from "$lib/types.ts";
+import { InformationSource, type Result } from "$lib/types.ts";
+
+/**
+ * Forgotten favorites depend on accurate "last played" timestamps, which only
+ * the Playback Reporting plugin provides for the whole year. Only fall back to
+ * Jellyfin when the plugin didn't deliver any listens, never to the average.
+ */
+export function getForgottenFavoritesSource(
+  report: { playbackReportAvailable?: boolean } | undefined,
+): InformationSource {
+  return report?.playbackReportAvailable
+    ? InformationSource.PLAYBACK_REPORTING
+    : InformationSource.JELLYFIN;
+}
 
 export async function getCurrentWritableValue<T>(
   writable: Writable<T>,

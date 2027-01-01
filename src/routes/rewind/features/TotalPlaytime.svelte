@@ -161,8 +161,8 @@
   }
 </script>
 
-<div class="relative flex h-dvh flex-col text-center pt-10">
-  <h2 class="text-2xl font-medium mt-5">
+<div class="slide">
+  <h2 class="slide-title">
     Your Total Playtime{#if informationSource !== "playbackReport"}
       <!-- svelte-ignore event_directive_deprecated -->
       <button
@@ -183,7 +183,7 @@
     {/if}<br />of {$rewindReport.jellyfinRewindReport?.year}:
   </h2>
 
-  <div class="mt-10 -rotate-6 font-quicksand font-bold text-sky-500 text-3xl">
+  <div class="mt-[clamp(0.4rem,3dvh,2.5rem)] -rotate-6 font-quicksand font-bold text-sky-500 text-[clamp(1.3rem,5dvh,2rem)]">
     <span class="">{
       showAsNumber(
         $rewindReport.jellyfinRewindReport.generalStats
@@ -194,7 +194,7 @@
     }</span> min
   </div>
 
-  <div class="mt-12 w-full flex flex-col items-center gap-0.5 text-sm">
+  <div class="mt-[clamp(0.5rem,3dvh,3rem)] w-full flex flex-col items-center gap-0.5 text-sm">
     <div>
       <span class="font-semibold">{
         showAsNumber(
@@ -233,7 +233,7 @@
     </div>
   </div>
 
-  <div class="relative mt-4 min-h-0 w-full flex-1 px-2 pb-4">
+  <div class="relative mt-[clamp(0.4rem,2dvh,1rem)] min-h-0 w-full flex-1 px-2 pb-4">
     <canvas
       id="playtime-by-month-chart"
       class={extraFeatures().totalPlaytimeGraph

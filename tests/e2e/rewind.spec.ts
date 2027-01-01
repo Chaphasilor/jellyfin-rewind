@@ -450,6 +450,20 @@ test.describe("rewind touch gestures", () => {
   });
 });
 
+test.describe("rewind on a short desktop viewport", () => {
+  test.use({ viewport: { width: 1280, height: 520 } });
+
+  test("fits every slide into the viewport", async ({ page, jellyfinServer }) => {
+    await reachRewind(page, jellyfinServer);
+    const overflowing = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('[id^="feature-"]')]
+        .filter((slide) => slide.scrollHeight > slide.clientHeight + 1)
+        .map((slide) => slide.id)
+    );
+    expect(overflowing).toEqual([]);
+  });
+});
+
 test.describe("rewind wheel and scroll handling", () => {
   test.use({ viewport: { width: 375, height: 667 } });
 
@@ -499,6 +513,14 @@ test.describe("rewind wheel and scroll handling", () => {
     await reachRewind(page, jellyfinServer);
     await advanceToFeature(page, "feature-5");
     const slide = page.locator("#feature-5");
+
+    // Slides are laid out to fit the viewport, so force an overflow to exercise
+    // the fallback for content that still doesn't fit (e.g. very long names).
+    await slide.evaluate((element) => {
+      const filler = document.createElement("div");
+      filler.style.height = "150vh";
+      element.appendChild(filler);
+    });
 
     const metrics = await slide.evaluate((element) => ({
       scrollHeight: element.scrollHeight,

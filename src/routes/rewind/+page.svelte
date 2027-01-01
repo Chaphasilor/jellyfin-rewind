@@ -30,6 +30,7 @@
   import MuteVolumeIcon from "$lib/components/icons/MuteVolumeIcon.svelte";
   import OnVolumeIcon from "$lib/components/icons/OnVolumeIcon.svelte";
   import CloseIcon from "$lib/components/icons/CloseIcon.svelte";
+  import { getForgottenFavoritesSource } from "$lib/utility/other";
   import { reset } from "$lib/jellyfin/queries/local/processing/functions";
 
   if (!$rewindReport?.jellyfinRewindReport) {
@@ -61,6 +62,11 @@
   console.log(`informationSource:`, informationSource);
 
   let rankingMetric: FeatureProps["rankingMetric"] = $state("playCount");
+
+  // forgotten favorites prefer Playback Reporting data over the averaged source
+  const forgottenFavoritesSource = $derived(
+    getForgottenFavoritesSource($rewindReport?.jellyfinRewindReport),
+  );
 
   let extraFeatures: FeatureProps["extraFeatures"] = $derived(() => {
     if (!$rewindReport?.jellyfinRewindReport) {
@@ -153,7 +159,7 @@
     },
     {
       skip: !$rewindReport?.jellyfinRewindReport?.tracks
-        ?.forgottenFavoriteTracks[informationSource]?.length,
+        ?.forgottenFavoriteTracks[forgottenFavoritesSource]?.length,
       component: ForgottenFavorites,
       label: "Forgotten Favorites",
     },

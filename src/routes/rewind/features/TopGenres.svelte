@@ -24,8 +24,9 @@
 
   // plays a random track from the top 5 genres
   async function playTopGenres() {
-    const topGenres = $rewindReport.jellyfinRewindReport.genres
-      ?.[rankingMetric][informationSource]?.slice(0, 5); // first genre excluded
+    const topGenres = $rewindReport.jellyfinRewindReport.genres?.[
+      rankingMetric
+    ][informationSource]?.slice(0, 5); // first genre excluded
     const randomGenreId = Math.floor(Math.random() * topGenres.length);
     const randomGenre = topGenres[randomGenreId];
     console.log(`randomGenre:`, randomGenre);
@@ -42,112 +43,76 @@
   export function onEnter() {
     playTopGenres();
   }
-  export function onExit() {
-  }
+  export function onExit() {}
 
   onMount(() => {});
 </script>
 
-<div class="text-center pt-10">
-  <h2 class="text-2xl font-medium mt-5">Your Top Genres<br />of the year</h2>
+<div class="slide">
+  <h2 class="slide-title">Your Top Genres<br />of the year</h2>
   <ol
     id="top-genres-main-feature"
-    class="flex flex-col gap-2 p-6 text-black"
+    class="ranked-list text-black"
+    style="--ranked-count: 8"
   >
-    {#each       $rewindReport.jellyfinRewindReport.genres
-        ?.[rankingMetric][informationSource]
-        ?.slice(0, 8) as
-      genre,
-      index
-      (genre.id)
-    }
+    {#each $rewindReport.jellyfinRewindReport.genres?.[rankingMetric][informationSource]?.slice(0, 8) as genre, index (genre.id)}
       <li
-        class="relative z-[10] flex flex-row items-center gap-4 overflow-hidden px-4 py-3 rounded-xl"
+        class="ranked-item"
         style={`background-color: ${stringToColor(genre.name)}`}
       >
-        <div
-          class="flex flex-col gap-1 overflow-hidden h-full w-full rounded-md"
-        >
-          <div
-            class="flex flex-row gap-4 w-full justify-start items-center whitespace-nowrap"
-          >
-            <span class="font-semibold basext-xl">{index + 1}.</span>
-            <div class="flex flex-col gap-0.5 items-start">
-              <span
-                class="font-bold text-lg uppercase tracking-widest w-full text-start whitespace-nowrap text-ellipsis overflow-hidden"
-              >{genre.name}</span>
-
-              <div
-                class="flex flex-row justify-start font-medium text-gray-800 gap-0.5 items-center text-xs"
-              >
-                <div>
-                  <span class="font-semibold text-black">{
-                    showAsNumber(
-                      genre.playCount[informationSource],
-                    )
-                  }</span>
-                  streams
-                </div>
-                <CircleIcon />
-                <div>
-                  <span class="font-semibold text-black">{
-                    showAsNumber(
-                      genre
-                        .uniquePlayedTracks[informationSource],
-                    )
-                  }</span>
-                  tracks
-                </div>
-                <CircleIcon />
-                <div>
-                  <span class="font-semibold text-black">{
-                    showAsNumber(
-                      genre.totalPlayDuration[informationSource]
-                        .toFixed(0),
-                    )
-                  }</span>
-                  min
-                </div>
-              </div>
+        <div class="ranked-item-body">
+          <div class="ranked-item-title uppercase tracking-wide">
+            <span class="font-semibold mr-2">{index + 1}.</span>{genre.name}
+          </div>
+          <div class="ranked-item-meta gap-x-1 text-gray-800!">
+            <div>
+              <span class="font-semibold text-black">
+                {showAsNumber(genre.playCount[informationSource])}
+              </span>
+              streams
             </div>
-            <div
-              id={`top-genres-visualizer-${index}`}
-              class="absolute top-0 right-0 w-[8vh] h-full grid place-content-center text-black hidden"
-            >
+            <CircleIcon />
+            <div>
+              <span class="font-semibold text-black">
+                {showAsNumber(genre.uniquePlayedTracks[informationSource])}
+              </span>
+              tracks
+            </div>
+            <CircleIcon />
+            <div>
+              <span class="font-semibold text-black">
+                {showAsNumber(
+                  genre.totalPlayDuration[informationSource].toFixed(0),
+                )}
+              </span>
+              min
             </div>
           </div>
+        </div>
+        <div
+          id={`top-genres-visualizer-${index}`}
+          class="absolute top-0 right-0 aspect-square h-full grid place-content-center text-black hidden"
+        >
+        </div>
+      </li>
+    {/each}
+  </ol>
+  <!-- continue as simple list -->
+  <ol class="ranked-list-extra">
+    {#each $rewindReport.jellyfinRewindReport.genres?.[rankingMetric][informationSource]?.slice(8, 20) as genre, index (genre.id)}
+      <li class="relative overflow-hidden pl-3">
+        <div
+          class="flex flex-row gap-1 items-baseline whitespace-nowrap overflow-hidden"
+        >
+          <span class="font-semibold">{index + 1 + 8}.</span>
+          <span
+            class="font-semibold leading-tight text-ellipsis overflow-hidden"
+          >
+            {genre.name}
+          </span>
         </div>
       </li>
     {/each}
   </ol>
 </div>
-<!-- continue as simple list -->
-<ol
-  class="text-sm px-4 flex flex-col gap-0.5 overflow-x-auto flex-wrap w-full items-left h-48"
->
-  {#each     $rewindReport.jellyfinRewindReport.genres
-      ?.[rankingMetric][informationSource]?.slice(
-        8,
-        20,
-      ) as
-    genre,
-    index
-    (genre.id)
-  }
-    <li class="relative overflow-hidden w-1/2 mx-auto pl-3">
-      <div class="flex flex-col gap-1 w-full">
-        <div class="flex flex-col gap-0.25 items-start">
-          <div
-            class="flex flex-row w-full justify-start whitespace-nowrap overflow-hidden items-center"
-          >
-            <span class="font-semibold mr-2">{index + 1 + 8}.</span>
-            <span
-              class="font-semibold leading-tight text-ellipsis overflow-hidden"
-            >{genre.name}</span>
-          </div>
-        </div>
-      </div>
-    </li>
-  {/each}
-</ol>
 <!-- TODO add pie chart with percentages -->

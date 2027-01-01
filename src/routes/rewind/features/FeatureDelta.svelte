@@ -20,14 +20,14 @@
   onMount(() => {});
 </script>
 
-<div class="text-center pt-10">
-  <h2 class="text-2xl font-medium mt-10">Your Listening Habits</h2>
-  <h3 class="text-2xl font-medium">...compared to last year!</h3>
+<div class="slide">
+  <h2 class="slide-title">Your Listening Habits</h2>
+  <h3 class="slide-copy font-medium">...compared to last year!</h3>
 
-  <div class="mt-24 w-full px-6 flex flex-col items-center gap-2">
-    <div class="font-semibold text-xl">
+  <div class="mt-[clamp(0.75rem,4dvh,3rem)] w-full px-4 flex flex-col items-center gap-1 text-sm sm:text-base">
+    <div class="font-semibold text-[clamp(0.9rem,2.4dvh,1.25rem)]">
       This year, you listened to <span
-        class="font-semibold text-3xl text-sky-500 font-quicksand"
+        class="font-semibold text-sky-500 font-quicksand text-[clamp(1.2rem,4dvh,1.9rem)]"
       >{
         extraFeatures().listeningActivityDifference
           ? showAsNumber(
@@ -55,11 +55,11 @@
     </div>
   </div>
 
-  <div class="mt-28 w-full px-10 flex flex-col items-center gap-3">
-    <span class="font-semibold text-xl mb-3">You listened to</span>
+  <div class="slide-scroll mt-[clamp(0.75rem,4dvh,4rem)] w-full px-4 flex flex-col items-center gap-1">
+    <span class="font-semibold text-[clamp(0.9rem,2.4dvh,1.25rem)] mb-1">You listened to</span>
     <div>
-      <span class="font-semibold text-xl"><span
-          class="text-3xl text-sky-500 font-quicksand"
+      <span class="font-semibold text-[clamp(0.9rem,2.4dvh,1.25rem)]"><span
+          class="text-sky-500 font-quicksand text-[clamp(1.2rem,4dvh,1.9rem)]"
         >{
           extraFeatures().listeningActivityDifference
             ? showAsNumber(
@@ -81,8 +81,8 @@
         } unique tracks.</span>
     </div>
     <div>
-      <span class="font-semibold text-xl"><span
-          class="text-3xl text-sky-500 font-quicksand"
+      <span class="font-semibold text-[clamp(0.9rem,2.4dvh,1.25rem)]"><span
+          class="text-sky-500 font-quicksand text-[clamp(1.2rem,4dvh,1.9rem)]"
         >{
           extraFeatures().listeningActivityDifference
             ? showAsNumber(
@@ -104,8 +104,8 @@
         } unique artists.</span>
     </div>
     <div>
-      <span class="font-semibold text-xl"><span
-          class="text-3xl text-sky-500 font-quicksand"
+      <span class="font-semibold text-[clamp(0.9rem,2.4dvh,1.25rem)]"><span
+          class="text-sky-500 font-quicksand text-[clamp(1.2rem,4dvh,1.9rem)]"
         >{
           extraFeatures().listeningActivityDifference
             ? showAsNumber(
@@ -128,8 +128,8 @@
     </div>
   </div>
 
-  <div class="mt-24 w-full px-6 flex flex-col items-center gap-2">
-    <div class="font-semibold text-xl">
+  <div class="slide-scroll mt-[clamp(0.75rem,4dvh,3rem)] w-full px-4 flex flex-col items-center gap-1">
+    <div class="font-semibold text-[clamp(0.9rem,2.4dvh,1.25rem)]">
       You {
         !extraFeatures().listeningActivityDifference ||
             ($rewindReport.jellyfinRewindReport?.featureDelta
@@ -137,7 +137,7 @@
           ? `added`
           : `removed`
       }
-      <span class="font-semibold text-3xl text-sky-500 font-quicksand">{
+      <span class="font-semibold text-sky-500 font-quicksand text-[clamp(1.2rem,4dvh,1.9rem)]">{
         extraFeatures().listeningActivityDifference
           ? showAsNumber(
             Math.abs(
@@ -151,8 +151,8 @@
   </div>
 
   {#if extraFeatures().listeningActivityDifference}
-    <div class="mt-16 w-full px-10">
-      <span class="font-semibold text-xl">{
+    <div class="mt-auto mb-auto w-full px-4 pb-2">
+      <span class="font-semibold text-[clamp(0.9rem,2.4dvh,1.25rem)]">{
         ($rewindReport.jellyfinRewindReport?.featureDelta
             ?.listeningActivityDifference?.totalPlays[informationSource] ??
             0) >=
