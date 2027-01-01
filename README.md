@@ -32,6 +32,9 @@ zip-archive will need to be extracted into a folder that is served by a web
 server, like Apache or Nginx. The Docker image will need a to have port 80
 exposed instead.
 
+When building from source, set `VITE_TARGET_YEAR` as a build arg or in `.env` to
+change the target year. It defaults to `2026`.
+
 ### Links
 
 **Local Network / Self-Hosting**
